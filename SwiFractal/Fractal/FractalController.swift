@@ -116,6 +116,10 @@ class FractalController {
     
     /// Calculation method used by the last calculation (automatic resolved)
     @ObservationIgnored var lastMethod: CalculationMethod = .sequential
+    
+    /// Calculation method selected for the last calculation (may be .automatic).
+    /// Used for recalculations, so .automatic is resolved again for the current parameters.
+    @ObservationIgnored var lastSelectedMethod: CalculationMethod = .automatic
 
     /// Clock for time measurement
     @ObservationIgnored let clock: ContinuousClock = ContinuousClock()
@@ -380,13 +384,9 @@ class FractalController {
         let supported = fractal.getSupportedCalculationMethods()
         let (strategy, _) = dimensions.renderStrategy(resolution: resolution)
         
-        // Interior coloring modes implemented in the Metal kernels
-        let metalColorizeInside: [ColorizeInside] = [.defaultColor, .orbits, .fastOrbits]
-        let colorizeInside = fractal.getColorParameters().colorizeInside
-        
         if supported.contains(.metalcompute)
             && dimensions.isMetal64Sufficient(resolution: resolution)
-            && metalColorizeInside.contains(colorizeInside) {
+            && fractal.getColorParameters().colorizeInside.isSupportedByMetal {
             return .metalcompute
         }
         
@@ -429,6 +429,7 @@ class FractalController {
         }
         
         let resolvedMethod = resolveMethod(method)
+        lastSelectedMethod = method
         lastMethod = resolvedMethod
         
         let combinedResult = await fractal.calculate(method: resolvedMethod, resolution: resolution, progress: progress)
@@ -486,11 +487,17 @@ class FractalController {
                 return
             }
             
-            // Recalculate with the method of the last calculation
+            // Recalculate with the method selected for the last calculation. .automatic is resolved
+            // again, because the new interior mode may not be supported by the previous method (Metal).
             beginCalculation()
-            let completed = await calculate(method: lastMethod)
+            let completed = await calculate(method: lastSelectedMethod)
             endCalculation()
-            info.setState(currentAction: calcInfo.getMessage(), statusMessage: "Calculation time: \(fmtCalculationTime)")
+            
+            // The progress indicator is shown by calculate(), but only the Draw button hides it
+            showsProgress = false
+            
+            let methodInfo = lastSelectedMethod == .automatic ? " Method: automatic (\(lastMethod.rawValue))" : ""
+            info.setState(currentAction: calcInfo.getMessage(), statusMessage: "Calculation time: \(fmtCalculationTime)" + methodInfo)
             guard completed else { return }
         }
         
