@@ -278,6 +278,17 @@ enum FractalCalculation<PT: FractalData> {
         )
     }
     
+    /// Extended result info of a Metal calculation.
+    /// Interior modes not implemented on the GPU deliver no orbit data, so .orbits is removed.
+    /// A later redraw with such a mode then asks for a recalculation.
+    nonisolated static func metalExtendedInfo(P: DynamicParameters<PT>) -> ResultContains {
+        var info = P.extendedInfo
+        if !P.colorizeInside.isSupportedByMetal {
+            info.clear(.orbits)
+        }
+        return info
+    }
+
     /// Metal / GPU calculation of Mandelbrot set.
     /// Calculation progress update is not supported.
     /// - Parameters:
@@ -308,7 +319,7 @@ enum FractalCalculation<PT: FractalData> {
             
             return CombinedResult(
                 Matrix<MandelbrotResult>((P.osImageHeight, P.osImageWidth), grid: result),
-                CalculationInfo(state: .completed, extendedInfo: P.extendedInfo)
+                CalculationInfo(state: .completed, extendedInfo: metalExtendedInfo(P: P))
             )
         }
         catch {
