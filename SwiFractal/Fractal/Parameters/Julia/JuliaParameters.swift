@@ -21,7 +21,7 @@ nonisolated struct JuliaParameters<RT: PreciseFloatingPoint> : FractalData {
     }
     
     var initialMapping: InitialValueMapping<CT> {
-        .init(kind: .julia, constant: CT(cPointX, cPointY))
+        .init(kind: .julia, constant: CT(cPointX, cPointY), precision: dimensions.precision.bits)
     }
     
     /// Name of fractal

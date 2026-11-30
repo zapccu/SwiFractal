@@ -28,7 +28,7 @@ struct Histogram {
     /// - Parameters:
     ///   - result: Result matrix
     ///   - maxValue: Maximum calculation value. For Mandelbrot set this is equal to *maxIterations*.
-    init(result: Matrix<MandelbrotResult>, maxValue: Int) {
+    init(result: ResultMatrix, maxValue: Int) {
         let maxValue = max(maxValue, 1)             // maxValue must be >= 1
         self.maxHistValue = maxValue - 1
         self.escapedCount = 0
@@ -38,7 +38,7 @@ struct Histogram {
         var counts: [Int] = Array(repeating: 0, count: maxValue)
 
         // Process internal grid of matrix directly
-        for element in result.grid {
+        for element in result {
             // Count only elements containing valid histogram values
             if element.hasValidHistValue {
                 // Value must fit into array bounds

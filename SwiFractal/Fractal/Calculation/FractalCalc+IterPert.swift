@@ -164,12 +164,20 @@ extension FractalCalculation {
         
         // Period detectors (only the one matching colorizeInside is used).
         // Detection on the full Z = refOrbit + dZ in Double; delta alone is not periodic.
-        var orbitBuffer = OrbitBuffer(Z0: Z, capacity: P.limits.orbitLength)   // Ring buffer
-        var brent = BrentState(Z0: Z, startIter: skipIndex)                     // Brent
+        // The ring buffer allocates memory, so it's only created if needed.
+        var orbitBuffer = P.colorizeInside == .orbits ? OrbitBuffer(Z0: Z, capacity: P.limits.orbitLength) : nil
+        var brent = BrentState(Z0: Z, startIter: skipIndex)                     // Brent, no allocation
         
         // Full C in calculation precision. Needed only for cycle verification (Newton, |λ|,
         // interior distance). In Double all pixels would collapse to the same C at deep zoom.
-        let cFull: CT = refC + CT(deltaC.real, deltaC.imaginary, precision: P.precision)
+        // Created on first use only, verification is rare compared to the number of pixels.
+        var cFullValue: CT? = nil
+        func cFull() -> CT {
+            if let cFullValue { return cFullValue }
+            let value = refC + CT(deltaC.real, deltaC.imaginary, precision: P.precision)
+            cFullValue = value
+            return value
+        }
         
         /// Converts the full Z from Double to CT for verification and result
         @inline(__always)
@@ -264,8 +272,8 @@ extension FractalCalculation {
             switch P.colorizeInside {
             case .orbits:
                 // Ring buffer: fast for small periods
-                if let cycle = orbitBuffer.detect(i: i, Z: Z, t1: P.limits.t1, verify: {
-                    verifyCycle(Z: toCT(Z), C: cFull, candidate: $0, P: P)
+                if let cycle = orbitBuffer?.detect(i: i, Z: Z, t1: P.limits.t1, verify: {
+                    verifyCycle(Z: toCT(Z), C: cFull(), candidate: $0, P: P)
                 }) {
                     return insideResult(i: i, Z: toCT(Z), cycle: cycle, P: P)
                 }
@@ -273,7 +281,7 @@ extension FractalCalculation {
             case .brentOrbits, .brentLambda, .distance:
                 // Brent: any period
                 if let cycle = brent.detect(i: i, Z: Z, t1: P.limits.t1, verify: {
-                    verifyCycle(Z: toCT(Z), C: cFull, candidate: $0, P: P)
+                    verifyCycle(Z: toCT(Z), C: cFull(), candidate: $0, P: P)
                 }) {
                     return insideResult(i: i, Z: toCT(Z), cycle: cycle, P: P)
                 }
@@ -313,7 +321,7 @@ extension FractalCalculation {
         switch P.colorizeInside {
         case .orbits, .brentOrbits, .brentLambda, .distance:
             let zCT = toCT(Z)
-            if let cycle = findCycleAfterIteration(Zn: zCT, C: cFull, P: P) {
+            if let cycle = findCycleAfterIteration(Zn: zCT, C: cFull(), P: P) {
                 return insideResult(i: P.limits.iterations, Z: zCT, cycle: cycle, P: P)
             }
         default:

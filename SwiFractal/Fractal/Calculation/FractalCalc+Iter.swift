@@ -34,28 +34,28 @@ extension FractalCalculation {
     ///   - C: Initial value of C
     ///   - D0: Initial value of D
     ///   - P: Dynamic parameter structure
+    ///   - dScratch: Reusable scratch value for the derivation. Create once per chunk with CT.makeScratch()
+    ///   - zScratch: Reusable scratch value for the iteration. Create once per chunk with CT.makeScratch()
     /// - Returns: Mandelbrot result
-    nonisolated static func calculatePointZ2(Z0: CT, C: CT, D0: CT, P: DynamicParameters<PT>) -> MandelbrotResult {
+    nonisolated static func calculatePointZ2(Z0: CT, C: CT, D0: CT, P: DynamicParameters<PT>,
+                                             dScratch: inout CT.Scratch, zScratch: inout CT.Scratch) -> MandelbrotResult {
         
         var stripeAvg: Double = 0.0                       // Stripe average value
         var stripet: Double = 0.0                         // Current stripe value
         
         var Z = Z0                                        // Start of iteration
         var D = D0                                        // 1st derivation of Z. D0: 0 for Mandelbrot, 1 for Julia
-        var Z1 = CT(10.0, 10.0, precision: P.precision)   // Old Z for fast orbit detection
+        var Z1: CT? = nil                                 // Old Z for fast orbit detection, set after orbitLength iterations
         var nZ: Double = 0.0                              // Squared norm of Z: Z.imaginary * Z.imaginary + Z.real * Z.real
         
         var period: Int = 0                               // Period counter for fast orbit detection
         
         let isJulia = P.initial.kind == .julia            // Flag for Julia set
         
-        // Period detectors (only the one matching colorizeInside is used)
-        var orbitBuffer = OrbitBuffer(Z0: Z0, capacity: P.limits.orbitLength)  // Ring buffer
-        var brent = BrentState(Z0: Z0)                                         // Brent
-        
-        // Reusable scratch values for MPComplex. Not used for Double precision
-        var dScratch = CT.makeScratch(precision: P.precision)   // Scratch value for derivation
-        var zScratch = CT.makeScratch(precision: P.precision)   // Scratch value for iteration
+        // Period detectors. Only the one matching colorizeInside is used.
+        // The ring buffer allocates memory, so it's only created if needed.
+        var orbitBuffer = P.colorizeInside == .orbits ? OrbitBuffer(Z0: Z0, capacity: P.limits.orbitLength) : nil
+        var brent = BrentState(Z0: Z0)                  // Brent, no allocation
         
         for i in 0...P.limits.iterations {
             
@@ -141,7 +141,7 @@ extension FractalCalculation {
             switch P.colorizeInside {
             case .orbits:
                 // Ring buffer: fast for small periods
-                if let cycle = orbitBuffer.detect(i: i, Z: Z, t1: P.limits.t1, verify: {
+                if let cycle = orbitBuffer?.detect(i: i, Z: Z, t1: P.limits.t1, verify: {
                     verifyCycle(Z: Z, C: C, candidate: $0, P: P)
                 }) {
                     return insideResult(i: i, Z: Z, cycle: cycle, P: P)
@@ -157,8 +157,7 @@ extension FractalCalculation {
                 
             case .fastOrbits:
                 // Simplified periodicity check
-                let diff = Z - Z1
-                if diff.lengthSquared.toDouble() < P.limits.t3 {
+                if let Z1, (Z - Z1).lengthSquared.toDouble() < P.limits.t3 {
                     return MandelbrotResult(smoothIter: Double(i), distance: Double(period), flags: [.inside])
                 }
                 period += 1
