@@ -13,6 +13,7 @@ enum CalculationMethod : String, CaseIterable, Identifiable {
     case sequential
     case sequentialPerturbation
     case parallel
+    case parallelPerturbation
     case metalcompute
     
     var id: String { "\(Self.self).\(self.rawValue)" }

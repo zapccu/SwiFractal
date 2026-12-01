@@ -45,7 +45,7 @@ nonisolated struct MandelbrotParameters<RT: PreciseFloatingPoint> : FractalData 
     
     /// Return calculation methods supported by Mandelbrot fractal type
     var supportedCalculationMethods: [CalculationMethod] {
-        [ .sequential, .sequentialPerturbation, .parallel, .metalcompute ]
+        [ .sequential, .sequentialPerturbation, .parallel, .parallelPerturbation, .metalcompute ]
     }
     
     /// Initialize Mandelbrot parameters

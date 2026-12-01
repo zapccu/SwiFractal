@@ -364,15 +364,12 @@ class FractalController {
         calculationTime = endTime - startTime
     }
     
-    /// Calculate fractal
-    /// - Parameter method: Calculation method
-    /// - Returns: Calculation state
     /// Resolve calculation method .automatic depending on the required precision.
     ///
     /// - Metal (Metal64) if its 48 bit mantissa is sufficient and the GPU supports the
     ///   interior coloring mode
     /// - Double precision on CPU (parallel) if Double is sufficient
-    /// - Perturbation if Double's exponent range is sufficient for the deltas (Mandelbrot only)
+    /// - Perturbation on CPU (parallel) if Double's exponent range is sufficient for the deltas (Mandelbrot only)
     /// - Arbitrary precision on CPU (parallel) otherwise
     ///
     /// Other methods are returned unchanged.
@@ -394,6 +391,7 @@ class FractalController {
         case .double, .arbitrary:
             return supported.contains(.parallel) ? .parallel : .sequential
         case .perturbation:
+            if supported.contains(.parallelPerturbation) { return .parallelPerturbation }
             if supported.contains(.sequentialPerturbation) { return .sequentialPerturbation }
             return supported.contains(.parallel) ? .parallel : .sequential
         }
