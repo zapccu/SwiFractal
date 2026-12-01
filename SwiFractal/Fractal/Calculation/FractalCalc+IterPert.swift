@@ -17,7 +17,7 @@ import Metal64
 ///
 /// Serial approximation coefficents for an iteration of the reference orbit
 ///
-struct SACoefficients {
+struct SACoefficients: Sendable {
     var a: Cplx         // Coefficient for Δc¹
     var b: Cplx         // Coefficient for Δc²
     var c: Cplx         // Coefficient for Δc³

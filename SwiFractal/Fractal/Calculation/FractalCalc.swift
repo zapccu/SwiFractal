@@ -34,6 +34,7 @@ enum FractalCalculation<PT: FractalData> {
             .sequential:                calculateSequential,
             .sequentialPerturbation:    calculateSequentialPT,
             .parallel:                  calculateParallel,
+            .parallelPerturbation:      calculateParallelPT,
             .metalcompute:              calculateMetal,
         ]
     }
@@ -179,25 +180,21 @@ enum FractalCalculation<PT: FractalData> {
         )
     }
 
-    /// Sequential calculation of Mandelbrot set using perturbation algorithm
-    /// - Parameters:
-    ///   - P: Calculation parameters
-    /// - Returns: Combined calculation result
-    @concurrent nonisolated static func calculateSequentialPT(P: DynamicParameters<PT>) async -> CombinedResult {
+    /// Data shared by all points of a perturbation calculation
+    struct PerturbationSetup: Sendable {
+        let refPoint: CT                    // Reference point in calculation precision
+        let refOrbit: [Cplx]                // Reference orbit
+        let sa: SACoefficients              // Series approximation coefficients
+        let deltaGrid: CoordinateGrid<Double>   // Grid of ΔC values relative to refPoint
+    }
+    
+    /// Compute reference orbit, series approximation coefficients and ΔC grid
+    /// - Parameter P: Calculation parameters
+    /// - Returns: Perturbation setup
+    nonisolated static func preparePerturbation(P: DynamicParameters<PT>) -> PerturbationSetup {
         // Reference point = center of the image
         let refPoint: CT = P.dimensions.refPoint
-                
-        // Create result matrix
-        let results = ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth)
-
-        // Total number of points to be calculated
-        let totalCount = results.count   // = osImageWidth * osImageHeight
-
-        // Reset the calculation progress. Glitches are avoided by rebasing, so one pass is sufficient.
-        let progress = P.progress
-        progress.reset(total: totalCount)
-        progress.pass(1)
-
+        
         // Map screen coordinates to relative complex coordinates (grid of ΔC values in Double)
         let deltaGrid = P.dimensions.deltaScreenGrid(refPoint: refPoint, osSize: P.osSize)
 
@@ -212,9 +209,31 @@ enum FractalCalculation<PT: FractalData> {
             let halfHeight = P.dimensions.sizeY.toDouble() * 0.5
             sa = computeSACoefficients(refOrbit: refOrbit, maxDeltaC: (halfWidth * halfWidth + halfHeight * halfHeight).squareRoot())
         }
+        
+        return PerturbationSetup(refPoint: refPoint, refOrbit: refOrbit, sa: sa, deltaGrid: deltaGrid)
+    }
+    
+    /// Sequential calculation of Mandelbrot set using perturbation algorithm
+    /// - Parameters:
+    ///   - P: Calculation parameters
+    /// - Returns: Combined calculation result
+    @concurrent nonisolated static func calculateSequentialPT(P: DynamicParameters<PT>) async -> CombinedResult {
+        // Create result matrix
+        let results = ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth)
 
-        let errorCount = calculateChunkPT(P: P, progress: progress, deltaGrid: deltaGrid, refPoint: refPoint,
-                                          refOrbit: refOrbit, sa: sa, range: 0..<totalCount, results: results.buffer.pointer)
+        // Total number of points to be calculated
+        let totalCount = results.count   // = osImageWidth * osImageHeight
+
+        // Reset the calculation progress. Glitches are avoided by rebasing, so one pass is sufficient.
+        let progress = P.progress
+        progress.reset(total: totalCount)
+        progress.pass(1)
+
+        let setup = preparePerturbation(P: P)
+        
+        let errorCount = calculateChunkPT(P: P, progress: progress, deltaGrid: setup.deltaGrid, refPoint: setup.refPoint,
+                                          refOrbit: setup.refOrbit, sa: setup.sa, range: 0..<totalCount,
+                                          results: results.buffer.pointer)
         
         // Calculation cancelled by user via UI button
         if Task.isCancelled { return (nil, CalculationInfo(state: .cancelled)) }
@@ -223,6 +242,44 @@ enum FractalCalculation<PT: FractalData> {
             results,
             CalculationInfo(state: .completed, extendedInfo: P.extendedInfo, errorCount: errorCount)
         )
+    }
+    
+    /// Split the points into chunks and calculate the chunks in parallel.
+    /// The number of chunks depends on the number of CPU cores and the oversubscription factor.
+    /// - Parameters:
+    ///   - P: Calculation parameters
+    ///   - totalCount: Number of points
+    ///   - chunk: Calculates the points of a range of linear indices, returns the number of errors.
+    ///     Chunks write to disjoint ranges of the result buffer.
+    /// - Returns: Total number of errors
+    nonisolated static func calculateChunksInParallel(P: DynamicParameters<PT>, totalCount: Int,
+                                                      chunk: @escaping @Sendable (Range<Int>) -> Int) async -> Int {
+        // Number of CPU cores to be used by calculation considering oversubscription
+        let coreCount = P.settings.cpuCount
+        let oversubscriptionFactor = P.settings.oversubscription
+
+        // Calculate number of chunks and chunk size.
+        // Chunk size depends on CPU cores and oversubscription factor
+        let targetChunkCount = max(1, coreCount * oversubscriptionFactor)
+        let chunkSize = max(1, (totalCount + targetChunkCount - 1) / targetChunkCount)
+
+        return await withTaskGroup(of: Int.self) { group in
+            var start = 0
+            while start < totalCount {
+                let range = start..<min(start + chunkSize, totalCount)
+                group.addTask(priority: .high) {
+                    chunk(range)
+                }
+                start = range.upperBound
+            }
+            
+            // Sum up errors of all chunks
+            var errors = 0
+            for await chunkErrors in group {
+                errors += chunkErrors
+            }
+            return errors
+        }
     }
 
     /// Parallel calculation of Mandelbrot set. The image is split into chunks, which are calculated in parallel.
@@ -239,39 +296,50 @@ enum FractalCalculation<PT: FractalData> {
         // Total number of points to be calculated
         let totalCount = results.count   // = osImageWidth * osImageHeight
 
-        // Number of CPU cores to be used by calculation considering oversubscription
-        let coreCount = P.settings.cpuCount
-        let oversubscriptionFactor = P.settings.oversubscription
-
-        // Calculate number of chunks and chunk size.
-        // Chunk size depends on CPU cores and oversubscription factor
-        let targetChunkCount = coreCount * oversubscriptionFactor
-        let chunkSize = max(1, (totalCount + targetChunkCount - 1) / targetChunkCount)
-
         // Reset calculation progress
         let progress = P.progress
         progress.reset(total: totalCount)
         progress.pass(1)
 
-        let errorCount = await withTaskGroup(of: Int.self) { group in
-            var start = 0
-            while start < totalCount {
-                let range = start..<min(start + chunkSize, totalCount)
+        let errorCount = await calculateChunksInParallel(P: P, totalCount: totalCount) { range in
+            calculateChunk(P: P, progress: progress, grid: grid, range: range, results: results.buffer.pointer)
+        }
+        
+        if Task.isCancelled {
+            return CombinedResult(nil, CalculationInfo(state: .cancelled))
+        }
 
-                // Chunks write to disjoint ranges of the result buffer
-                group.addTask(priority: .high) {
-                    calculateChunk(P: P, progress: progress, grid: grid, range: range, results: results.buffer.pointer)
-                }
+        return CombinedResult(
+            results,
+            CalculationInfo(state: .completed, extendedInfo: P.extendedInfo, errorCount: errorCount)
+        )
+    }
+    
+    /// Parallel calculation of Mandelbrot set using perturbation algorithm.
+    /// The reference orbit and the series approximation are calculated once, then the image
+    /// is split into chunks, which are calculated in parallel.
+    /// - Parameters:
+    ///   - P: Calculation parameters
+    /// - Returns: Combined calculation result
+    @concurrent nonisolated static func calculateParallelPT(P: DynamicParameters<PT>) async -> CombinedResult {
+        // Create result matrix
+        let results = ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth)
 
-                start = range.upperBound
-            }
-            
-            // Sum up errors of all chunks
-            var errors = 0
-            for await chunkErrors in group {
-                errors += chunkErrors
-            }
-            return errors
+        // Total number of points to be calculated
+        let totalCount = results.count   // = osImageWidth * osImageHeight
+
+        // Reset the calculation progress. Glitches are avoided by rebasing, so one pass is sufficient.
+        let progress = P.progress
+        progress.reset(total: totalCount)
+        progress.pass(1)
+
+        // Reference orbit and series approximation (sequential, shared by all chunks)
+        let setup = preparePerturbation(P: P)
+        if Task.isCancelled { return CombinedResult(nil, CalculationInfo(state: .cancelled)) }
+        
+        let errorCount = await calculateChunksInParallel(P: P, totalCount: totalCount) { range in
+            calculateChunkPT(P: P, progress: progress, deltaGrid: setup.deltaGrid, refPoint: setup.refPoint,
+                             refOrbit: setup.refOrbit, sa: setup.sa, range: range, results: results.buffer.pointer)
         }
         
         if Task.isCancelled {
