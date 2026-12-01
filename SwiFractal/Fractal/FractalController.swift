@@ -77,7 +77,7 @@ class FractalController {
     var info: Info
     
     /// Calculation result
-    @ObservationIgnored var result: Matrix<MandelbrotResult>?
+    @ObservationIgnored var result: ResultMatrix?
     
     /// Histogram
     @ObservationIgnored var histogram: Histogram?
@@ -456,7 +456,7 @@ class FractalController {
         var inside: Int = 0
         var errors: Int = 0
 
-        for r in result.grid {
+        for r in result {
             if r.flags.isSet(.inside) { inside += 1 }
             if r.flags.isSet(.error) { errors += 1 }
         }

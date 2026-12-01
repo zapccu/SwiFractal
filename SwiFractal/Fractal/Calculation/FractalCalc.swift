@@ -14,22 +14,8 @@ import Metal64
 import MetalCompute
 
 
-///
-/// Sendable read-only buffer
-///
-struct SendableRow<T>: @unchecked Sendable {
-    let buffer: UnsafeBufferPointer<T>
-}
-
-///
-/// Sendable read/write buffer
-///
-struct SendableMutableRow<T>: @unchecked Sendable {
-    let buffer: UnsafeMutableBufferPointer<T>
-}
-
 /// Combined calculation result
-typealias CombinedResult = (result: Matrix<MandelbrotResult>?, info: CalculationInfo)
+typealias CombinedResult = (result: ResultMatrix?, info: CalculationInfo)
 
 ///
 /// Wrapper for fractal calculations
@@ -62,40 +48,105 @@ enum FractalCalculation<PT: FractalData> {
         return calculationFunctions[method]
     }
     
-    /// Iterate an array of complex points
+    /// Batch size for progress update and check for cancellation
+    nonisolated static var progressBatchSize: Int { 4096 }
+    
+    /// Iterate a range of points of the coordinate grid
     /// - Parameters:
     ///   - P: Dynamic calculation parameters
     ///   - progress: Calculation progress
-    ///   - inRow: Array of complex points
-    ///   - outRow: Array of calculation results
+    ///   - grid: Grid of complex points
+    ///   - range: Range of linear point indices to be calculated
+    ///   - results: Result buffer for all points. Only elements in range are written.
+    /// - Returns: Number of points with calculation errors
     nonisolated static func calculateChunk(P: DynamicParameters<PT>,
                                            progress: CalculationProgress,
-                                           inRow: UnsafeBufferPointer<CT>,
-                                           outRow: UnsafeMutableBufferPointer<MandelbrotResult>)
+                                           grid: CoordinateGrid<RT>,
+                                           range: Range<Int>,
+                                           results: UnsafeMutableBufferPointer<MandelbrotResult>) -> Int
     {
         // Initial iteration value mapper
         let mapping = P.initial
         
-        let count = outRow.count
-        let batch = 4096
+        // Reusable scratch values for MPComplex, shared by all points of the chunk. Not used for Double precision
+        var dScratch = CT.makeScratch(precision: P.precision)   // Scratch value for derivation
+        var zScratch = CT.makeScratch(precision: P.precision)   // Scratch value for iteration
         
-        var start = 0
-        while start < count {
-            let end = min(start + batch, count)
+        var errorCount = 0
+        
+        var start = range.lowerBound
+        while start < range.upperBound {
+            let end = min(start + progressBatchSize, range.upperBound)
             for i in start..<end {
                 // Check if point is already calculated
-                guard outRow[i].flags.isSet(.calculate) else { continue }
+                guard results[i].flags.isSet(.calculate) else { continue }
                 
                 // Initial values of iteration
-                let (z0, c, d0) = mapping.values(for: inRow[i])
+                let (z0, c, d0) = mapping.values(for: grid[i])
                 
                 // Calculate point
-                outRow[i] = calculatePointZ2(Z0: z0, C: c, D0: d0, P: P)
+                let result = calculatePointZ2(Z0: z0, C: c, D0: d0, P: P, dScratch: &dScratch, zScratch: &zScratch)
+                if result.flags.isSet(.error) {
+                    errorCount += 1
+                }
+                results[i] = result
             }
+            
+            // Update progress
             progress.add(end - start)
-            if Task.isCancelled { return }
+            
+            // Stop the calculation if user pressed the cancel button
+            if Task.isCancelled { break }
             start = end
         }
+        
+        return errorCount
+    }
+    
+    /// Iterate a range of points with perturbation
+    /// - Parameters:
+    ///   - P: Dynamic calculation parameters
+    ///   - progress: Calculation progress
+    ///   - deltaGrid: Grid of ΔC values relative to the reference point
+    ///   - refPoint: Reference point
+    ///   - refOrbit: Reference orbit
+    ///   - sa: Series approximation coefficients
+    ///   - range: Range of linear point indices to be calculated
+    ///   - results: Result buffer for all points. Only elements in range are written.
+    /// - Returns: Number of points with calculation errors
+    nonisolated static func calculateChunkPT(P: DynamicParameters<PT>,
+                                             progress: CalculationProgress,
+                                             deltaGrid: CoordinateGrid<Double>,
+                                             refPoint: CT,
+                                             refOrbit: [Cplx],
+                                             sa: SACoefficients,
+                                             range: Range<Int>,
+                                             results: UnsafeMutableBufferPointer<MandelbrotResult>) -> Int
+    {
+        var errorCount = 0
+        
+        var start = range.lowerBound
+        while start < range.upperBound {
+            let end = min(start + progressBatchSize, range.upperBound)
+            for i in start..<end {
+                guard results[i].flags.isSet(.calculate) else { continue }
+                
+                let result = calculatePointZ2PT(deltaC: deltaGrid[i], refC: refPoint, refOrbit: refOrbit, sa: sa, P: P)
+                if result.flags.isSet(.error) {
+                    errorCount += 1
+                }
+                results[i] = result
+            }
+            
+            // Update progress
+            progress.add(end - start)
+            
+            // Calculation cancelled by user via UI button
+            if Task.isCancelled { break }
+            start = end
+        }
+        
+        return errorCount
     }
     
     /// Sequential calculation of Mandelbrot set line by line
@@ -104,56 +155,26 @@ enum FractalCalculation<PT: FractalData> {
     /// - Returns: Combined calculation result
     @concurrent nonisolated static func calculateSequential(P: DynamicParameters<PT>) async -> CombinedResult {
         // Map screen coordinates to absolute complex coordinates
-        let inBuffer = P.dimensions.mapScreenCoordinates(osSize: P.osSize)
+        let grid = P.dimensions.screenGrid(osSize: P.osSize)
         
-        // Create result buffer
-        let outBuffer = LinearBuffer<MandelbrotResult>(width: P.osImageWidth, height: P.osImageHeight, initialValue: .initialValue)
+        // Create result matrix
+        let results = ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth)
         
         // Total number of points to be calculated
-        let totalCount = outBuffer.pointer.count   // = osImageWidth * osImageHeight
+        let totalCount = results.count   // = osImageWidth * osImageHeight
         
         // Reset the calculation progress
         let progress = P.progress
         progress.reset(total: totalCount)
         progress.pass(1)
 
-        // Create sendable buffers for current line
-        let inChunk  = SendableRow(buffer: UnsafeBufferPointer(rebasing: inBuffer.pointer[0..<totalCount]))
-        let outChunk = SendableMutableRow(buffer: UnsafeMutableBufferPointer(rebasing: outBuffer.pointer[0..<totalCount]))
-
-        // Initial value mapper
-        let mapper = P.initial
+        let errorCount = calculateChunk(P: P, progress: progress, grid: grid, range: 0..<totalCount, results: results.buffer.pointer)
         
-        var errorCount: Int = 0
-        
-        // Update progress batch size
-        let batch = 4096
-        
-        for start in stride(from: 0, to: totalCount, by: batch) {
-            let end = min(start + batch, totalCount)
-            
-            // Calculate points one by one
-            for i in start..<end {
-                guard outChunk.buffer[i].flags.isSet(.calculate) else { continue }
-                
-                let (z0, c, d0) = mapper.values(for: inChunk.buffer[i])
-                let result = calculatePointZ2(Z0: z0, C: c, D0: d0, P: P)
-                if result.flags.isSet(.error) {
-                    errorCount += 1
-                }
-                
-                outChunk.buffer[i] = result
-            }
-            
-            // Update progress
-            progress.add(end - start)
-            
-            // Stop the calculation if user pressed the cancel button
-            if Task.isCancelled { return CombinedResult(nil, CalculationInfo(state: .cancelled)) }
-        }
+        // Stop the calculation if user pressed the cancel button
+        if Task.isCancelled { return CombinedResult(nil, CalculationInfo(state: .cancelled)) }
             
         return CombinedResult(
-            Matrix<MandelbrotResult>((P.osImageHeight, P.osImageWidth), grid: Array(outBuffer.pointer)),
+            results,
             CalculationInfo(state: .completed, extendedInfo: P.extendedInfo, errorCount: errorCount)
         )
     }
@@ -166,22 +187,19 @@ enum FractalCalculation<PT: FractalData> {
         // Reference point = center of the image
         let refPoint: CT = P.dimensions.refPoint
                 
-        // Create result buffer
-        let outBuffer = LinearBuffer<MandelbrotResult>(width: P.osImageWidth, height: P.osImageHeight, initialValue: .initialValue)
+        // Create result matrix
+        let results = ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth)
 
         // Total number of points to be calculated
-        let totalCount = outBuffer.pointer.count   // = osImageWidth * osImageHeight
-
-        // Create sendable output buffer
-        let outChunk = SendableMutableRow(buffer: UnsafeMutableBufferPointer(rebasing: outBuffer.pointer[0..<totalCount]))
+        let totalCount = results.count   // = osImageWidth * osImageHeight
 
         // Reset the calculation progress. Glitches are avoided by rebasing, so one pass is sufficient.
         let progress = P.progress
         progress.reset(total: totalCount)
         progress.pass(1)
 
-        // Map screen coordinates to relative complex coordinates (array of ΔC values)
-        let inBuffer = P.dimensions.mapDeltaScreenCoordinates(refPoint: refPoint, osSize: P.osSize)
+        // Map screen coordinates to relative complex coordinates (grid of ΔC values in Double)
+        let deltaGrid = P.dimensions.deltaScreenGrid(refPoint: refPoint, osSize: P.osSize)
 
         // Compute reference orbit
         let refOrbit = generateReferenceOrbit(refPoint: refPoint, limits: P.limits.parameters)
@@ -195,48 +213,31 @@ enum FractalCalculation<PT: FractalData> {
             sa = computeSACoefficients(refOrbit: refOrbit, maxDeltaC: (halfWidth * halfWidth + halfHeight * halfHeight).squareRoot())
         }
 
-        // Create sendable input buffer
-        let inChunk = SendableRow(buffer: UnsafeBufferPointer(rebasing: inBuffer.pointer[0..<totalCount]))
-    
-        var errorCount: Int = 0
+        let errorCount = calculateChunkPT(P: P, progress: progress, deltaGrid: deltaGrid, refPoint: refPoint,
+                                          refOrbit: refOrbit, sa: sa, range: 0..<totalCount, results: results.buffer.pointer)
         
-        // Update progress batch size
-        let batch = 4096
-        
-        for start in stride(from: 0, to: totalCount, by: batch) {
-            let end = min(start + batch, totalCount)
-            
-            for i in start..<end {
-                guard outChunk.buffer[i].flags.isSet(.calculate) else { continue }
-                
-                let result = calculatePointZ2PT(deltaC: inChunk.buffer[i].toCplx(), refC: refPoint, refOrbit: refOrbit, sa: sa, P: P)
-                if result.flags.isSet(.error) {
-                    errorCount += 1
-                }
-                
-                outChunk.buffer[i] = result
-            }
-
-            // Update progress
-            progress.add(end - start)
-            
-            // Calculation cancelled by customer via UI button
-            if Task.isCancelled { return (nil, CalculationInfo(state: .cancelled)) }
-        }
+        // Calculation cancelled by user via UI button
+        if Task.isCancelled { return (nil, CalculationInfo(state: .cancelled)) }
                 
         return CombinedResult(
-            Matrix<MandelbrotResult>((P.osImageHeight, P.osImageWidth), grid: Array(outBuffer.pointer)),
+            results,
             CalculationInfo(state: .completed, extendedInfo: P.extendedInfo, errorCount: errorCount)
         )
     }
 
+    /// Parallel calculation of Mandelbrot set. The image is split into chunks, which are calculated in parallel.
+    /// - Parameters:
+    ///   - P: Calculation parameters
+    /// - Returns: Combined calculation result
     @concurrent nonisolated static func calculateParallel(P: DynamicParameters<PT>) async -> CombinedResult {
-        // Create input and output buffers
-        let inBuffer: LinearBuffer<CT> = P.dimensions.mapScreenCoordinates(osSize: P.osSize)
-        let outBuffer = LinearBuffer<MandelbrotResult>(width: P.osImageWidth, height: P.osImageHeight, initialValue: .initialValue)
+        // Map screen coordinates to absolute complex coordinates
+        let grid = P.dimensions.screenGrid(osSize: P.osSize)
+        
+        // Create result matrix
+        let results = ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth)
 
         // Total number of points to be calculated
-        let totalCount = outBuffer.pointer.count   // = osImageWidth * osImageHeight
+        let totalCount = results.count   // = osImageWidth * osImageHeight
 
         // Number of CPU cores to be used by calculation considering oversubscription
         let coreCount = P.settings.cpuCount
@@ -252,20 +253,25 @@ enum FractalCalculation<PT: FractalData> {
         progress.reset(total: totalCount)
         progress.pass(1)
 
-        await withTaskGroup(of: Void.self) { group in
+        let errorCount = await withTaskGroup(of: Int.self) { group in
             var start = 0
             while start < totalCount {
-                let end = min(start + chunkSize, totalCount)
+                let range = start..<min(start + chunkSize, totalCount)
 
-                let inChunk  = SendableRow(buffer: UnsafeBufferPointer(rebasing: inBuffer.pointer[start..<end]))
-                let outChunk = SendableMutableRow(buffer: UnsafeMutableBufferPointer(rebasing: outBuffer.pointer[start..<end]))
-
+                // Chunks write to disjoint ranges of the result buffer
                 group.addTask(priority: .high) {
-                    calculateChunk(P: P, progress: progress, inRow: inChunk.buffer, outRow: outChunk.buffer)
+                    calculateChunk(P: P, progress: progress, grid: grid, range: range, results: results.buffer.pointer)
                 }
 
-                start = end
+                start = range.upperBound
             }
+            
+            // Sum up errors of all chunks
+            var errors = 0
+            for await chunkErrors in group {
+                errors += chunkErrors
+            }
+            return errors
         }
         
         if Task.isCancelled {
@@ -273,8 +279,8 @@ enum FractalCalculation<PT: FractalData> {
         }
 
         return CombinedResult(
-            Matrix<MandelbrotResult>((P.osImageHeight, P.osImageWidth), grid: Array(outBuffer.pointer)),
-            CalculationInfo(state: .completed, extendedInfo: P.extendedInfo)
+            results,
+            CalculationInfo(state: .completed, extendedInfo: P.extendedInfo, errorCount: errorCount)
         )
     }
     
@@ -298,6 +304,12 @@ enum FractalCalculation<PT: FractalData> {
         // Create the input buffer
         let cplx2Grid: LinearBuffer<Complex2> = P.dimensions.asDouble.mapScreenCoordinates(osSize: P.osSize)
         
+        // Metal doesn't report progress during the calculation. Reset the progress,
+        // so that the progress indicator doesn't show the value of the previous calculation.
+        let progress = P.progress
+        progress.reset(total: cplx2Grid.size)
+        progress.pass(1)
+        
         do {
             let metal = try MetalCompute()
             var kernel: ComputeKernel           // Compute kernel
@@ -317,8 +329,10 @@ enum FractalCalculation<PT: FractalData> {
                 result = try await kernel.run(cplx2Grid.pointer, juliaPoint, P, count: cplx2Grid.size)
             }
             
+            progress.add(cplx2Grid.size)
+            
             return CombinedResult(
-                Matrix<MandelbrotResult>((P.osImageHeight, P.osImageWidth), grid: result),
+                ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth, results: result),
                 CalculationInfo(state: .completed, extendedInfo: metalExtendedInfo(P: P))
             )
         }

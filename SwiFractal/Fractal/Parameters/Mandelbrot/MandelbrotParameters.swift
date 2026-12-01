@@ -25,7 +25,7 @@ nonisolated struct MandelbrotParameters<RT: PreciseFloatingPoint> : FractalData 
     }
     
     var initialMapping: InitialValueMapping<CT> {
-        .init(kind: .mandelbrot, constant: CT.zero(precision: dimensions.precision.bits))
+        .init(kind: .mandelbrot, constant: CT.zero(precision: dimensions.precision.bits), precision: dimensions.precision.bits)
     }
     
     /// Name of fractal

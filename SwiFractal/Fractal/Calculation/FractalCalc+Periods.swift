@@ -43,15 +43,21 @@ extension FractalCalculation {
     /// The detector only delivers period candidates; verification is done by the caller
     /// via the `verify` closure (in CT precision).
     ///
+    /// The buffer is a true ring buffer: a new value overwrites the oldest one, no elements are moved.
+    /// Note: For MPFloat the buffer holds references to the Z values. So every in-place
+    /// update of Z (squareAdd) creates a copy of the MPFR value (copy on write).
+    ///
     struct OrbitBuffer<V: ComplexNumber> {
-        private var orbits: [V]
+        private var orbits: [V]             // Ring buffer storage
+        private var head: Int               // Next write position
         private let capacity: Int
         private var blockedUntil: Int = 0
 
         init(Z0: V, capacity: Int) {
             self.capacity = max(capacity, 1)
             orbits = [Z0]
-            orbits.reserveCapacity(self.capacity + 1)
+            orbits.reserveCapacity(self.capacity)
+            head = 1 % self.capacity
         }
 
         /// - Parameters:
@@ -62,14 +68,33 @@ extension FractalCalculation {
         /// - Returns: Result of `verify` or nil
         @inline(__always)
         mutating func detect<R>(i: Int, Z: V, t1: Double, verify: (Int) -> R?) -> R? {
-            if i >= blockedUntil,
-               let index = orbits.lastIndex(where: { ($0 - Z).lengthSquared.toDouble() < t1 }) {
-                let candidate = orbits.count - index
+            if i >= blockedUntil, let candidate = findCandidate(Z: Z, t1: t1) {
                 if let result = verify(candidate) { return result }
                 blockedUntil = i + 4 * candidate    // Failed: don't verify again in every iteration
             }
-            orbits.append(Z)
-            if orbits.count > capacity { orbits.removeFirst() }
+            
+            // Store Z. Overwrite the oldest value if the buffer is full.
+            if orbits.count < capacity {
+                orbits.append(Z)
+            }
+            else {
+                orbits[head] = Z
+            }
+            head += 1
+            if head == capacity { head = 0 }
+            return nil
+        }
+        
+        /// Search the stored values from the newest to the oldest.
+        /// - Returns: Distance in iterations to the newest stored value near Z, or nil
+        @inline(__always)
+        private func findCandidate(Z: V, t1: Double) -> Int? {
+            let n = orbits.count
+            var index = head
+            for distance in 1...n {
+                index = index == 0 ? n - 1 : index - 1
+                if (orbits[index] - Z).lengthSquared.toDouble() < t1 { return distance }
+            }
             return nil
         }
     }

@@ -300,56 +300,34 @@ struct FractalDimensions<RT: PreciseFloatingPoint>: FractalPrecisionParameters, 
     }
     
     /// Map screen coordinates to complex coordinates of type Cplx or MPComplex.
-    /// Supports real datatypes Double and MPFloat
+    /// Supports real datatypes Double and MPFloat.
+    /// The grid is separable, only one value per column and per row is calculated.
     /// - Parameters:
     ///   - osSize: Screen resolution considering oversampling
-    /// - Returns: Linebuffer with complex coordinates
-    func mapScreenCoordinates(osSize: ISize) -> LinearBuffer<CT> {
-        let buffer = LinearBuffer<CT>(width: osSize.width, height: osSize.height,
-                                      initialValue: .zero(precision: precision.bits))
-        
+    /// - Returns: Grid with complex coordinates
+    func screenGrid(osSize: ISize) -> CoordinateGrid<RT> {
         let start = corner
         let end   = corner + size
-        let realParts = RT.linspace(start.real, end.real, osSize.width)
-        let imagParts = RT.linspace(start.imaginary, end.imaginary, osSize.height)
-        
-        // Initialize linear buffer
-        var i = 0
-        for y in 0..<osSize.height {
-            for x in 0..<osSize.width {
-                buffer.pointer[i] = CT(realParts[x], imagParts[y])
-                i += 1
-            }
-        }
-
-        return buffer
+        return CoordinateGrid(
+            realParts: RT.linspace(start.real, end.real, osSize.width),
+            imagParts: RT.linspace(start.imaginary, end.imaginary, osSize.height)
+        )
     }
     
     /// Map screen coordinates to complex distance values to reference point.
-    /// The resulting buffer is used by perturbation algorithm.
+    /// The resulting grid is used by perturbation algorithm. The distances are calculated
+    /// in RT, the grid itself in Double, because Double is sufficient for ΔC.
     /// - Parameters:
     ///   - refPoint: Reference point
     ///   - osSize: Screen resolution considering oversampling
-    /// - Returns: Linebuffer with complex distance values
-    func mapDeltaScreenCoordinates(refPoint: CT, osSize: ISize) -> LinearBuffer<CT> {
-        let buffer = LinearBuffer<CT>(width: osSize.width, height: osSize.height,
-                                      initialValue: .zero(precision: precision.bits))
-        
+    /// - Returns: Grid with complex distance values
+    func deltaScreenGrid(refPoint: CT, osSize: ISize) -> CoordinateGrid<Double> {
         let startDelta = corner - refPoint
         let endDelta   = startDelta + size
-        let realParts = RT.linspace(startDelta.real, endDelta.real, osSize.width)
-        let imagParts = RT.linspace(startDelta.imaginary, endDelta.imaginary, osSize.height)
-        
-        // Initialize linear buffer
-        var i = 0
-        for y in 0..<osSize.height {
-            for x in 0..<osSize.width {
-                buffer.pointer[i] = CT(realParts[x], imagParts[y])
-                i += 1
-            }
-        }
-
-        return buffer
+        return CoordinateGrid(
+            realParts: Double.linspace(startDelta.real.toDouble(), endDelta.real.toDouble(), osSize.width),
+            imagParts: Double.linspace(startDelta.imaginary.toDouble(), endDelta.imaginary.toDouble(), osSize.height)
+        )
     }
 
     /// Map screen coordinates to complex coordinates of type Complex2.
