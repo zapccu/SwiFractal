@@ -126,6 +126,13 @@ struct BitSet<T: NamedBit>: ExpressibleByArrayLiteral, Equatable, Codable {
     func anySet(_ bits: [T]) -> Bool {
         return bits.contains(where: { self.mask & $0.bitValue != 0 } )
     }
+    
+    /// Check if any bit of the specified bit set is set. Doesn't create an array,
+    /// use this function in hot paths with a precalculated bit set.
+    @inline(__always)
+    func intersects(_ bits: BitSet<T>) -> Bool {
+        return self.mask & bits.mask != 0
+    }
 
     /// Put bitset bit-names as String array into JSON instead of rawValue
     /// - Parameter encoder: Encoder

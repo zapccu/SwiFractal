@@ -32,11 +32,26 @@ struct ColorMapper : Sendable {
     /// Copy of precalculated fractal lightning parameters
     let lightning: Lightning
     
-    /// Coloring type
-    var coloring: any Coloring { colorParameters.coloring.coloringType }
+    /// Coloring type. Resolved once: every access to `coloringType` creates a new existential box
+    let coloring: any Coloring
+    
+    /// Coloring as color table or nil if coloring is not table based. Used by histogram modes
+    let colorTable: (any ColorTable)?
+    
+    /// Default color of coloring
+    let defColor: RGBAColor
     
     /// Square root of ncycle. Defines how many iterations correlate with 1 cycle.
     let sqrtncycle: Double
+    
+    /// 3D shading is enabled (simple 3D or Blinn-Phong)
+    let uses3DShading: Bool
+    
+    /// Shading by steps or stripes
+    let usesShading: Bool
+    
+    /// Result flags mapped to default color
+    let defaultColorFlags: MandelbrotResultFlags = [.defaultColor, .maxIterations, .calculate]
     
     /// Initialize colormapper
     init(colorParameters: FractalColorParameters, limits: FractalLimits, histogram: Histogram, lightning: Lightning) {
@@ -45,6 +60,14 @@ struct ColorMapper : Sendable {
         self.histogram = histogram
         self.lightning = lightning
         self.sqrtncycle = sqrt(max(colorParameters.ncycle, 1))
+        
+        let coloring = colorParameters.coloring.coloringType
+        self.coloring = coloring
+        self.colorTable = coloring as? (any ColorTable)
+        self.defColor = coloring.defColor
+        
+        self.uses3DShading = colorParameters.colorizeOutside.isAny(of: [.blinnPhong, .simple3d])
+        self.usesShading = colorParameters.colorizeMode.isAny(of: [.steps, .stripes])
     }
     
     /// Compress smooth iteration value to prevent frequent color changes near Mandelbrot set.
@@ -115,7 +138,7 @@ struct ColorMapper : Sendable {
         let blending: BlendingMode = .hardLight
         
         var bright = brightness
-        var color = coloring.defColor
+        var color = defColor
         var virtualIndex = cycleIter
 
         // Calculate smooth edge detector. Used to suppress shader effects near the boundary of
@@ -197,8 +220,8 @@ struct ColorMapper : Sendable {
     /// - Parameter result: Mandelbrot result
     /// - Returns: Color or nil
     func mapFlags(result: MandelbrotResult) -> RGBAColor? {
-        if result.flags.anySet([.defaultColor, .maxIterations, .calculate]) {
-            return coloring.defColor
+        if result.flags.intersects(defaultColorFlags) {
+            return defColor
         }
         else if result.flags.isSet(.error) {
             return .red
@@ -206,7 +229,7 @@ struct ColorMapper : Sendable {
         else if result.flags.isSet(.inside) {
             switch colorParameters.colorizeInside {
             case .defaultColor, .fastOrbits:
-                return coloring.defColor
+                return defColor
             case .distance:
                 return coloring.getColor(t: result.distance)
             case .orbits, .brentOrbits:
@@ -230,7 +253,7 @@ struct ColorMapper : Sendable {
     /// - Returns: Color
     func mapColor(result: MandelbrotResult) -> RGBAColor {
         
-        var color: RGBAColor = coloring.defColor    // The resulting color, initialized with default color
+        var color: RGBAColor = defColor             // The resulting color, initialized with default color
         var brightness: Float = 1.0                 // The brightness 0...1
         
         // Color interior of Mandelbrot set
@@ -239,7 +262,7 @@ struct ColorMapper : Sendable {
         }
         
         // 3D shading, calculate brightness in range 0...
-        if colorParameters.colorizeOutside.isAny(of: [.blinnPhong, .simple3d]) {
+        if uses3DShading {
             brightness = shading3D(normal: Cplx(result.normalReal, result.normalImag))
         }
         
@@ -254,7 +277,7 @@ struct ColorMapper : Sendable {
         //
         
         // Shading. Coloring based on stripes and/or steps. colorize mode and palette mode do not matter here
-        if colorParameters.colorizeMode.isAny(of: [.steps, .stripes]) {
+        if usesShading {
             (color, brightness) = shading(cycleIter: cycleIter, logPixelDist: result.distance, stripeAvg: result.stripeAvg, brightness: brightness)
         }
         
@@ -292,7 +315,7 @@ struct ColorMapper : Sendable {
             
             // Histogram mapping
             else if colorParameters.paletteMode == .histogram {
-                if let colorTable = coloring as? (any ColorTable) {
+                if let colorTable {
                     let h = histogram.normalize(result)
                     color = colorTable[h]
                 }
@@ -300,21 +323,22 @@ struct ColorMapper : Sendable {
             
             // Inverse histogram mapping
             else if colorParameters.paletteMode == .inverseHistogram {
-                if let colorTable = coloring as? (any ColorTable) {
+                if let colorTable {
                     let h = 1.0 - histogram.normalize(result)
                     color = colorTable[h]
                 }
             }
         }
         
-        // Color based on distance
+        // Color based on distance. Darken the color near the boundary. Filaments, 3D shading and
+        // blending are applied afterwards like in the other modes.
         else if colorParameters.colorizeMode == .distance {
             color = coloring.getColor(t: cycleIter)
             if result.distance.isFinite {
                 let minBrightness: Double = 0.2
-                let edge = smoothstep(-1.0, 1.5, result.distance)       // 0 am Rand, 1 weit weg
+                let edge = smoothstep(-1.0, 1.5, result.distance)       // 0 at boundary, 1 far away
                 let k = Float(minBrightness + (1.0 - minBrightness) * edge)
-                return color.scaleRGB(by: k)
+                color = color.scaleRGB(by: k)
             }
         }
         
