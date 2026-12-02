@@ -77,7 +77,9 @@ enum EnumColoring : Codable & Equatable {
 ///
 /// Coloring protocol
 ///
-protocol Coloring: FractalParameters {
+/// Sendable, so that a coloring can be stored once in ColorMapper as `any Coloring`
+///
+protocol Coloring: FractalParameters, Sendable {
     
     /// Return name of coloring
     var name: String { get }
