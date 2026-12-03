@@ -32,7 +32,16 @@ struct MetalComputeParameters {
     float2 stripeSig;
     float2 logPixel;
     float2 invDistThreshold;
+    float2 orbitTolerance;      // Orbit detection: squared tolerance for detection
+    float2 orbitTolerance2;     // Orbit detection: squared tolerance for period refinement
+    float2 fastOrbitTolerance;  // Fast orbit detection: squared tolerance
+    int32_t orbitLength;        // Orbit buffer length, limited to MAX_ORBIT_LENGTH
+    int32_t reserved;           // Padding, struct size must be a multiple of 8
 };
+
+// Maximum orbit buffer length. Must match maximum of orbit length in UI.
+// The orbit buffer is private memory of each thread, larger values reduce occupancy.
+#define MAX_ORBIT_LENGTH 100
 
 // Result flags
 // Must match exactly with Swift struct MandelbrotResultFlags
