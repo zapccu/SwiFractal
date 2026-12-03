@@ -194,6 +194,23 @@ final class ImageGraphics : MemoryGraphicsProtocol {
         }
     }
     
+    /// Copy pixels in ARGB8888 format into the image. Pixels outside the image are clipped.
+    /// - Parameters:
+    ///   - pixels: Pixel buffer, row-major order without padding
+    ///   - width: Width of pixel buffer
+    ///   - height: Height of pixel buffer
+    func copyPixels(from pixels: UnsafeMutableBufferPointer<UInt32>, width: Int, height: Int) {
+        guard let ptr = ptr, let base = pixels.baseAddress else { return }
+        let rows = min(height, size.height)
+        let cols = min(width, size.width)
+        guard rows > 0 && cols > 0 else { return }
+        
+        for y in 0..<rows {
+            ptr.advanced(by: y * bytesPerLine)
+               .copyMemory(from: base.advanced(by: y * width), byteCount: cols * MemoryLayout<UInt32>.size)
+        }
+    }
+    
     /// Set a pixel at index
     /// - Parameters:
     ///   - index: Offset in buffer

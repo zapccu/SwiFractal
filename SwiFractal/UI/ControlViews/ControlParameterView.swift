@@ -115,7 +115,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                     }.onChange(of: fractal.coloringName) { _, newValue in
                         if let coloring = FractalAppData.colorings[newValue] {
                             fractal.coloring = coloring
-                            Task { await controller.drawResultSet() }
+                            controller.requestRedraw()
                         }
                         else {
                             debugPrint("Coloring \(newValue) not found")
@@ -130,14 +130,14 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                         .onChange(of: fractal.colorizeMode) { _, newValue in
                             if newValue == .stripes && fractal.stripes == 0 { fractal.stripes = 1 }
                             else if newValue == .steps && fractal.steps == 0 { fractal.steps = 1 }
-                            Task { await controller.drawResultSet() }
+                            controller.requestRedraw()
                         }
                 }
                 GridRow {
                     Text("Inside")
                     OptionsPicker(options: bFractal.colorizeInside, width: 140)
                         .onChange(of: fractal.colorizeInside) {
-                            Task { await controller.drawResultSet() }
+                            controller.requestRedraw()
                         }
                 }
                 GridRow {
@@ -153,7 +153,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                             if fractal.colorizeOutside != .simple && fractal.blendingMode == .none {
                                 fractal.blendingMode = .multiply
                             }
-                            Task { await controller.drawResultSet() }
+                            controller.requestRedraw()
                         }
                 }
                 if fractal.colorizeMode == .iterations {
@@ -161,7 +161,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                         Text("Mapping")
                         OptionsPicker(options: bFractal.paletteMode, width: 140)
                             .onChange(of: fractal.paletteMode) {
-                                Task { await controller.drawResultSet() }
+                                controller.requestRedraw()
                             }
                     }
                 }
@@ -180,7 +180,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                 Text("Angle")
                                 LinearStepper(value: bFractal.angle, unit: "°", range: 0...360, step: 5)
                                     .onChange(of: fractal.angle) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                                 Spacer()
                             }
@@ -188,7 +188,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                 Text("Elevation")
                                 LinearStepper(value: bFractal.elevation, unit: "°", range: 0...90, step: 5)
                                     .onChange(of: fractal.elevation) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                                 Spacer()
                             }
@@ -202,43 +202,49 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                 Text("Opacity")
                                 LinearSlider(value: bFractal.opacity, range: 0.0...1.0, step: 0.1, format: "%.1f", width: 120)
                                     .onChange(of: fractal.opacity) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                             }
                             GridRow {
                                 Text("Ambient")
-                                LinearSlider(value: bFractal.ambient, range: 0.0...1.0, step: 0.05, format: "%.2f", width: 120, debounce: 0, action: controller.drawResultSet)
+                                LinearSlider(value: bFractal.ambient, range: 0.0...1.0, step: 0.05, format: "%.2f", width: 120)
+                                    .onChange(of: fractal.ambient) {
+                                        controller.requestRedraw()
+                                    }
                             }
                             GridRow {
                                 Text("Diffuse")
                                 LinearSlider(value: bFractal.diffuse, range: 0.0...1.0, step: 0.05, format: "%.2f", width: 120)
+                                    .onChange(of: fractal.diffuse) {
+                                        controller.requestRedraw()
+                                    }
                             }
                             GridRow {
                                 Text("Specular")
                                 LinearSlider(value: bFractal.specular, range: 0.0...1.0, step: 0.05, format: "%.2f", width: 120)
                                     .onChange(of: fractal.specular) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                             }
                             GridRow {
                                 Text("Shininess")
                                 LinearSlider(value: bFractal.shininess, range: 1.0...30.0, format: "%2.0f", width: 120)
                                     .onChange(of: fractal.shininess) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                             }
                             GridRow {
                                 Text("Gamma")
                                 LinearSlider(value: bFractal.gamma, range: 0.1...9.9, step: 0.1, format: "%.1f", width: 120)
                                     .onChange(of: fractal.gamma) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                             }
                             GridRow {
                                 Text("Exposure")
                                 LinearStepper(value: bFractal.ev, unit: "Stops", range: -3...3, step: 1)
                                     .onChange(of: fractal.ev) {
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                             }
                             GridRow {
@@ -246,7 +252,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                 OptionsPicker(options: bFractal.blendingMode, width: 140)
                                     .onChange(of: fractal.blendingMode) {
                                         debugPrint("Changed blending")
-                                        Task { await controller.drawResultSet() }
+                                        controller.requestRedraw()
                                     }
                             }
                         }.padding([.top, .bottom, .horizontal], 5)
@@ -273,6 +279,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                     fractal.colorizeMode = .iterations
                                     fractal.colorizeOutside = .simple
                                 }
+                                controller.requestRedraw()
                             }
                         Spacer()
                     }
@@ -288,7 +295,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                     fractal.colorizeMode = .iterations
                                     fractal.colorizeOutside = .simple
                                 }
-                                Task { await controller.drawResultSet() }
+                                controller.requestRedraw()
                             }
                         Spacer()
                     }
@@ -300,14 +307,14 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                         Text("Compression")
                         LinearStepper(value: bFractal.compression, range: 1...4)
                             .onChange(of: fractal.compression) {
-                                Task { await controller.drawResultSet() }
+                                controller.requestRedraw()
                             }
                     }
                     GridRow {
                         Text("Cycles")
                         LinearStepper(value: bFractal.ncycle, range: 1...200)
                             .onChange(of: fractal.ncycle) {
-                                Task { await controller.drawResultSet() }
+                                controller.requestRedraw()
                             }
                     }
                     GridRow {
@@ -318,14 +325,14 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                             stride(from: 10.0, through: 50.0, by: 1.0)
                         ], format: "%.1f", width: 120)
                         .onChange(of: fractal.scale) {
-                            Task { await controller.drawResultSet() }
+                            controller.requestRedraw()
                         }
                     }
                     GridRow {
                         Text("Offset")
                         LinearSlider(value: bFractal.offset, range: 0...10, format: "%.0f", width: 120)
                             .onChange(of: fractal.offset) {
-                                Task { await controller.drawResultSet() }
+                                controller.requestRedraw()
                             }
                     }
                 }.padding(.horizontal, 5)

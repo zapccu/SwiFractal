@@ -130,6 +130,9 @@ class FractalController {
     @ObservationIgnored var calculationTime: Duration = .zero
     @ObservationIgnored var drawingTime: Duration = .zero
     
+    /// Pending or running redraw, see requestRedraw()
+    @ObservationIgnored var redrawTask: Task<Void, Never>?
+    
     /// Return true if dimensions changed
     var dimensionsChanged: Bool {
         dimensions != initialDimensions
@@ -487,8 +490,10 @@ class FractalController {
             
             // Recalculate with the method selected for the last calculation. .automatic is resolved
             // again, because the new interior mode may not be supported by the previous method (Metal).
+            // Run in an own task, so that the recalculation isn't cancelled by a following redraw request
             beginCalculation()
-            let completed = await calculate(method: lastSelectedMethod)
+            let method = lastSelectedMethod
+            let completed = await Task { await self.calculate(method: method) }.value
             endCalculation()
             
             // The progress indicator is shown by calculate(), but only the Draw button hides it
@@ -512,48 +517,95 @@ class FractalController {
         // Create a color mapper
         let mapper = ColorMapper(colorParameters: colorParameters, limits: limits, histogram: histogram, lightning: lightning)
         
-        // Create a graphics device
+        // Map results to colors in parallel, outside the main actor
+        guard let pixels = await Self.mapColors(result: result, mapper: mapper) else {
+            // Cancelled by a newer redraw request
+            return
+        }
+        
+        // Create a graphics device and copy the pixels. The image is initialized with black color.
         let graphics = ImageGraphics(frameSize: resolution, size: size, flip: true)
 
         image = graphics.beginDraw {
-            graphics.clear(color: .blue)
-            
-            for y in 0..<result.rows {
-                var currentResult = result[y, 0]
-                
-                graphics.color = mapper.mapColor(result: currentResult)
-                var pixelCount: Int = 1
-
-                graphics.move(to: IPoint(x: 0, y: y))
-
-                for x in 1..<result.cols {
-                    let r = result[y, x]
-                    if r == currentResult {
-                        pixelCount += 1
-                        continue
-                    }
-                    
-                    currentResult = r
-                    
-                    let newColor = mapper.mapColor(result: r)
-                    if newColor == graphics.color {
-                        pixelCount += 1
-                        continue
-                    }
-                    
-                    graphics.drawHLine(count: pixelCount)
-                    graphics.color = newColor
-                    pixelCount = 1
-                }
-                
-                graphics.drawHLine(count: pixelCount)
-            }
+            graphics.copyPixels(from: pixels.pointer, width: pixels.width, height: pixels.height)
             
             // Measure drawing time
             let time2: ContinuousClock.Instant = clock.now
             drawingTime = time2 - time1
             
             return graphics.cgImage
+        }
+    }
+    
+    /// Debounce time for redraw requests
+    static let redrawDebounce: Duration = .milliseconds(30)
+    
+    /// Request a redraw of the current results, e.g. after a change of a color parameter.
+    /// A pending or running redraw is cancelled, the new redraw starts after a short debounce time.
+    /// So dragging a slider doesn't queue a redraw for every intermediate value.
+    func requestRedraw() {
+        redrawTask?.cancel()
+        redrawTask = Task {
+            try? await Task.sleep(for: Self.redrawDebounce)
+            guard !Task.isCancelled else { return }
+            await drawResultSet()
+        }
+    }
+    
+    /// Map results to ARGB8888 colors. Rows are colorized in parallel chunks.
+    /// - Parameters:
+    ///   - result: Calculation results
+    ///   - mapper: Color mapper
+    /// - Returns: Pixel buffer with result dimensions or nil if cancelled
+    @concurrent nonisolated static func mapColors(result: ResultMatrix, mapper: ColorMapper) async -> LinearBuffer<UInt32>? {
+        let width = result.cols
+        let height = result.rows
+        let pixels = LinearBuffer<UInt32>(width: width, height: height, initialValue: 0)
+        guard width > 0 && height > 0 else { return pixels }
+        
+        // Several chunks per core for load balancing
+        let chunkCount = ProcessInfo.processInfo.activeProcessorCount * 4
+        let rowsPerChunk = max(1, (height + chunkCount - 1) / chunkCount)
+        
+        await withTaskGroup(of: Void.self) { group in
+            var start = 0
+            while start < height {
+                let rows = start..<min(start + rowsPerChunk, height)
+                group.addTask(priority: .userInitiated) {
+                    for y in rows {
+                        if Task.isCancelled { return }
+                        mapRow(y, result: result, mapper: mapper, pixels: pixels.pointer)
+                    }
+                }
+                start = rows.upperBound
+            }
+        }
+        
+        return Task.isCancelled ? nil : pixels
+    }
+    
+    /// Map one row of results to colors. Successive equal results are mapped only once.
+    /// - Parameters:
+    ///   - y: Row
+    ///   - result: Calculation results
+    ///   - mapper: Color mapper
+    ///   - pixels: Pixel buffer with result dimensions. Rows are written by exactly one task.
+    nonisolated static func mapRow(_ y: Int, result: ResultMatrix, mapper: ColorMapper,
+                                   pixels: UnsafeMutableBufferPointer<UInt32>) {
+        let width = result.cols
+        let rowStart = y * width
+        
+        var currentResult = result[rowStart]
+        var currentColor = mapper.mapColor(result: currentResult).argb8888
+        pixels[rowStart] = currentColor
+        
+        for x in 1..<width {
+            let r = result[rowStart + x]
+            if r != currentResult {
+                currentResult = r
+                currentColor = mapper.mapColor(result: r).argb8888
+            }
+            pixels[rowStart + x] = currentColor
         }
     }
     
