@@ -64,7 +64,7 @@ extension FractalCalculation {
             D.derivativeStep(z: Z, isJulia: isJulia, scratch: &dScratch)
             
             // Iteration formula
-            // Z = Z * Z + C
+            // Z = Z² + C
             Z.squareAdd(C, scratch: &zScratch)
             
             if P.bStripes {

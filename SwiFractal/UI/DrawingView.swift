@@ -7,18 +7,16 @@
 
 import SwiftUI
 
-//
-// Drawing View
-//
-// Graphical output of the current fractal
-//
-struct DrawingView: View {
 
-    var controller: FractalController
+///
+/// Drawing View
+///
+/// Graphical output of the current fractal
+///
+struct DrawingView: View {
+    @Environment(AppSettings.self) private var settings
     
-    //var lightningParameters: LightningParameters {
-    //    controller.fractal.getLightningParameters()
-    //}
+    var controller: FractalController
         
     var body: some View {
         Group {
@@ -42,7 +40,7 @@ struct DrawingView: View {
             ),
             isEnabled: controller.isSphericalDisplay
         )
-        .background(Color.gray.opacity(0.8))
+        .background(settings.backgroundColor)
         .overlay {
             if controller.showsProgress {
                 ProgressRing(progress: controller.progressFraction,

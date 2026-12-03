@@ -115,7 +115,6 @@ class FractalAppData {
 struct SwiFractalApp: App {
 
     let settings = AppSettings.shared
-    //var appData = FractalAppData()
 
     init() {
         MPFloat.setPrecisions(defaultPrecision: 128, resultPrecision: .maxOfOperands)

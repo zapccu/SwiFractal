@@ -18,6 +18,7 @@ enum SettingsKeys {
     static let resolutionWidth = "settings.resolution.width"
     static let resolutionHeight = "settings.resolution.height"
     static let useSeriesApproximation = "settings.useSeriesApproximation"
+    static let backgroundColor = "settings.backgroundColor"
 }
 
 ///
@@ -36,6 +37,10 @@ struct SettingsSnapshot: Sendable {
     
     /// Use series approximation in perturbation algorithm
     let useSeriesApproximation: Bool
+    
+    /// The background color. Only visible for spherical projections. Default = black
+    let backgroundColor: Color = .black
+    
 }
 
 ///
@@ -100,6 +105,11 @@ final class AppSettings {
     var useSeriesApproximation: Bool {
         didSet { defaults.set(useSeriesApproximation, forKey: SettingsKeys.useSeriesApproximation) }
     }
+    
+    /// Background color
+    var backgroundColor: Color {
+        didSet { defaults.set(backgroundColor.description, forKey: SettingsKeys.backgroundColor) }
+    }
 
     /// Initialize settings with current or default values
     init(defaults: UserDefaults = .standard) {
@@ -110,6 +120,7 @@ final class AppSettings {
         let height = defaults.object(forKey: SettingsKeys.resolutionHeight) as? Int ?? Int(Self.defaultResolution.height)
         self.resolution = CGSize(width: Double(width), height: Double(height))
         self.useSeriesApproximation = defaults.object(forKey: SettingsKeys.useSeriesApproximation) as? Bool ?? false
+        self.backgroundColor = defaults.object(forKey: SettingsKeys.backgroundColor) as? Color ?? .black
     }
     
     /// Return snapshot of current settings
