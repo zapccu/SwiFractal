@@ -57,41 +57,36 @@ final class ImageGraphics : MemoryGraphicsProtocol {
 
     /// Create CGImage from image buffer scaled to destination frame size. nil on error
     var cgImage: CGImage? {
-
-        let cgImageFormat = vImage_CGImageFormat(
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        guard let cgImageFormat = vImage_CGImageFormat(
             bitsPerComponent: 8,
             bitsPerPixel: 32,
-            colorSpace: CGColorSpaceCreateDeviceRGB(),
+            colorSpace: colorSpace,
             bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.first.rawValue),
             renderingIntent: .defaultIntent
-        )!
+        ) else { return nil }
 
-        let destination: vImage.PixelBuffer<vImage.Interleaved8x4>
+        // Create destination buffer with frame size
+        let destination = vImage.PixelBuffer<vImage.Interleaved8x4>(
+            width: frameSize.width,
+            height: frameSize.height
+        )
 
-        if oversampling {
-            destination = vImage.PixelBuffer<vImage.Interleaved8x4>(
-                width: frameSize.width,
-                height: frameSize.height
-            )
-
-            do {
-                try image.withUnsafePointerToVImageBuffer { src in
-                    try destination.withUnsafePointerToVImageBuffer { dst in
-                        let error = vImageScale_ARGB8888(src, dst, nil,
-                            vImage_Flags(kvImageHighQualityResampling))
-                        guard error == kvImageNoError else {
-                            throw NSError(domain: "vImage", code: Int(error))
-                        }
-                    }
+        // Consider oversampling. If true, scale image to frame size.
+        do {
+            try image.withUnsafePointerToVImageBuffer { src in
+                try destination.withUnsafePointerToVImageBuffer { dst in
+                    let error = oversampling
+                        ? vImageScale_ARGB8888(src, dst, nil, vImage_Flags(kvImageHighQualityResampling))
+                        : vImageCopyBuffer(src, dst, 4, vImage_Flags(kvImageNoFlags))
+                    guard error == kvImageNoError else { throw NSError(domain: "vImage", code: Int(error)) }
                 }
-            } catch {
-                return nil
             }
-        } else {
-            destination = image
+        } catch {
+            return nil
         }
 
-        // Flip vertically
+        // Consider flipping. If true, flip image vertically.
         if flip {
             do {
                 try destination.withUnsafePointerToVImageBuffer { buf in
