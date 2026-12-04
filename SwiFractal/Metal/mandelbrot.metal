@@ -58,11 +58,16 @@ MandelbrotResult iterateMandel(c64 C, constant MetalComputeParameters *MP) {
 
     int period = 0;             // Period counter for fast orbit detection
 
-    c64 orbits[100];            // Orbit values
+    c64 orbits[MAX_ORBIT_LENGTH];   // Orbit values
     orbits[0] = Z;
-    int orbitIndex = 1;         // Index of next orbit entry
-    int orbitEntries = 1;       // Number of entries in the orbit buffer
-    int orbitLength = 20;
+    int orbitIndex = 1;             // Index of next orbit entry
+    int orbitEntries = 1;           // Number of entries in the orbit buffer
+    int orbitLength = clamp(MP->orbitLength, 1, MAX_ORBIT_LENGTH);
+    
+    // Orbit detection tolerances
+    f64 orbitTolerance = f64(MP->orbitTolerance);
+    f64 orbitTolerance2 = f64(MP->orbitTolerance2);
+    f64 fastOrbitTolerance = f64(MP->fastOrbitTolerance);
     
     // Convert Float2 values to f64
     f64 logPixel = f64(MP->logPixel);
@@ -169,9 +174,9 @@ MandelbrotResult iterateMandel(c64 C, constant MetalComputeParameters *MP) {
         
         if (MP->colorizeInside == CI_ORBITS) {
             // Long periodicity check
-            int index = findOrbit(orbits, Z, orbitIndex, orbitEntries, f64(1.0e-24));
+            int index = findOrbit(orbits, Z, orbitIndex, orbitEntries, orbitTolerance);
             if (index > -1) {
-                index = findOrbit(orbits, Z, orbitIndex, orbitEntries, f64(1.0e-22));
+                index = findOrbit(orbits, Z, orbitIndex, orbitEntries, orbitTolerance2);
                 return {
                     flt2(i),                    // smoothIter
                     nZ.v,                       // norm of last Z
@@ -189,7 +194,7 @@ MandelbrotResult iterateMandel(c64 C, constant MetalComputeParameters *MP) {
         else if (MP->colorizeInside == CI_FAST_ORBITS) {
             // Simplified periodicity check, no orbit colorization
             c64 diff = Z - Z1;
-            if (norm(diff) < 1.0e-10) {
+            if (norm(diff) < fastOrbitTolerance) {
                 return {
                     flt2(i),                // smoothIter
                     nZ.v,                   // norm of last Z
@@ -202,7 +207,7 @@ MandelbrotResult iterateMandel(c64 C, constant MetalComputeParameters *MP) {
             }
             
             period++;
-            if (period > 20) {
+            if (period > orbitLength) {
                 period = 0;
                 Z1 = Z;
             }

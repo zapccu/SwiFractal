@@ -172,7 +172,14 @@ nonisolated struct DynamicParameters<PT: FractalData>: MetalEncodable {
             stripes: Float2(stripes),
             stripeSig: Float2(stripeSig),
             logPixel: Float2(logPixel),
-            invDistThreshold: Float2(invDistThreshold.asDouble)
+            invDistThreshold: Float2(invDistThreshold.asDouble),
+            // Metal has no cycle verification (Newton). So the tolerances for full orbit detection
+            // are much tighter than limits.t1. Defaults (newtonTolerance = 1e-24) match the former
+            // hard-coded values 1e-24 / 1e-22.
+            orbitTolerance: Float2(limits.tNewton),
+            orbitTolerance2: Float2(limits.tNewton * 100.0),
+            fastOrbitTolerance: Float2(limits.t3),
+            orbitLength: Int32(min(max(limits.orbitLength, 1), MetalComputeParameters.maxOrbitLength))
         )
     }
     

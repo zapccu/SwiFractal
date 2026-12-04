@@ -379,7 +379,7 @@ enum FractalCalculation<PT: FractalData> {
         progress.pass(1)
         
         do {
-            let metal = try MetalCompute()
+            let metal = try SharedMetal.compute.get()
             var kernel: ComputeKernel           // Compute kernel
             var result: [MandelbrotResult]      // Calculation result
             
@@ -410,4 +410,16 @@ enum FractalCalculation<PT: FractalData> {
         }
     }
     
+}
+
+
+///
+/// Shared Metal compute instance.
+///
+/// Creating MetalCompute is expensive (device, command queue, default library), and the
+/// pipeline cache belongs to the instance. So the instance is created once on first use.
+/// An initialization error is kept and reported by every Metal calculation.
+///
+nonisolated enum SharedMetal {
+    static let compute: Result<MetalCompute, any Error> = Result { try MetalCompute() }
 }
