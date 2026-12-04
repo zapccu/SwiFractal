@@ -11,10 +11,11 @@ import SwiftUI
 
 ///
 /// Smooth color table.
+///
 /// Default is a table with 1 white color entry.
 /// If color table has more than 1 color points, color entries will be interpolated
 /// between color points.
-/// A cyclic color table must have 1 or more than 2 color points and first and last color
+/// A cyclic color table must have 1 or more color points. If there are more than 1 color points, first and last color
 /// point must be identical
 ///
 struct ColorTableSmooth: ColorTable {
@@ -81,8 +82,8 @@ struct ColorTableSmooth: ColorTable {
     /// Custom decoder. Prevent decoding of color array
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-            
-        let name            = try container.decode(String.self, forKey: .name)
+        let name      = try container.decode(String.self, forKey: .name)
+        
         // Files exported before the introduction of numberOfColors store the size as "count"
         let numberOfColors: Int
         if let value = try container.decodeIfPresent(Int.self, forKey: .numberOfColors) {

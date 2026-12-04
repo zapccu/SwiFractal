@@ -15,12 +15,24 @@ import SwiftUI
 struct ColorTableSine : ColorTable {
 
     enum CodingKeys: String, CodingKey {
-        case name, count, defColor, fixedSize, thetas
+        case name, numberOfColors, defColor, fixedSize, thetas
+    }
+    
+    /// Keys of older JSON files, only used for decoding
+    private enum LegacyCodingKeys: String, CodingKey {
+        case count
     }
 
     var name: String = "Sine_85_0_15"
     
-    var count: Int = 1
+    /// Desired number of colors. Updated by resize()
+    var numberOfColors: Int
+    
+    /// Return number of colors in table or change color table size
+    var count: Int {
+        get { self.colors.count }
+        set { _ = self.resize(colorCount: newValue) }
+    }
     
     var fixedSize: Bool = true
     
@@ -54,21 +66,29 @@ struct ColorTableSine : ColorTable {
         self.thetas = thetas.count == 3 ? thetas : [0.85, 0.0, 0.15]
         self.defColor = defColor
         self.fixedSize = fixedSize
-
-        self.count = self.resize(colorCount: colorCount)
+        self.numberOfColors = colorCount
+        _ = self.resize(colorCount: colorCount)
     }
     
     /// Custom decoder
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-            
-        let name = try container.decode(String.self, forKey: .name)
-        let count = try container.decode(Int.self, forKey: .count)
+        let name      = try container.decode(String.self, forKey: .name)
+
+        let numberOfColors: Int
+        if let value = try container.decodeIfPresent(Int.self, forKey: .numberOfColors) {
+            numberOfColors = value
+        }
+        else {
+            let legacyContainer = try decoder.container(keyedBy: LegacyCodingKeys.self)
+            numberOfColors = try legacyContainer.decode(Int.self, forKey: .count)
+        }
+        
         let defColor = try container.decode(RGBAColor.self, forKey: .defColor)
         let fixedSize = try container.decode(Bool.self, forKey: .fixedSize)
         let thetas = try container.decode([Float].self, forKey: .thetas)
 
-        self.init(name, thetas: thetas, colorCount: count, defColor: defColor, fixedSize: fixedSize)
+        self.init(name, thetas: thetas, colorCount: numberOfColors, defColor: defColor, fixedSize: fixedSize)
     }
     
     /// Clone color table
@@ -93,6 +113,8 @@ struct ColorTableSine : ColorTable {
             colors[i].green = 0.5 + 0.5 * sin((colors[i].green + thetas[1]) * pi2)
             colors[i].blue  = 0.5 + 0.5 * sin((colors[i].blue  + thetas[2]) * pi2)
         }
+        
+        self.numberOfColors = numColors
         
         return numColors
     }

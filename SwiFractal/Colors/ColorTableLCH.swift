@@ -9,9 +9,9 @@ import Foundation
 import SwiftUI
 
 
-//
-// LCH coloring parameters
-//
+///
+/// LCH coloring parameters
+///
 struct LCHParameters: FractalParameters {
     // Lightness parameters
     var lumMin: Double = 75.0           // Minimum brightness in range 0.0...100.0
@@ -44,12 +44,24 @@ struct LCHParameters: FractalParameters {
 struct ColorTableLCH : ColorTable {
 
     enum CodingKeys: String, CodingKey {
-        case name, count, defColor, fixedSize, parameters
+        case name, numberOfColors, defColor, fixedSize, parameters
     }
 
     var name: String
     
-    var count: Int = 0
+    /// Keys of older JSON files, only used for decoding
+    private enum LegacyCodingKeys: String, CodingKey {
+        case count
+    }
+    
+    /// Desired number of colors. Updated by resize()
+    var numberOfColors: Int
+    
+    /// Return number of colors in table or change color table size
+    var count: Int {
+        get { self.colors.count }
+        set { _ = self.resize(colorCount: newValue) }
+    }
     
     var fixedSize: Bool = true
     
@@ -83,21 +95,31 @@ struct ColorTableLCH : ColorTable {
         self.parameters = parameters
         self.defColor = defColor
         self.fixedSize = fixedSize
-
-        self.count = self.resize(colorCount: colorCount)
+        self.numberOfColors = colorCount
+        
+        _ = self.resize(colorCount: colorCount)
     }
     
     /// Custom decoder
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-            
         let name = try container.decode(String.self, forKey: .name)
-        let count = try container.decode(Int.self, forKey: .count)
+
+        // Files exported before the introduction of numberOfColors store the size as "count"
+        let numberOfColors: Int
+        if let value = try container.decodeIfPresent(Int.self, forKey: .numberOfColors) {
+            numberOfColors = value
+        }
+        else {
+            let legacyContainer = try decoder.container(keyedBy: LegacyCodingKeys.self)
+            numberOfColors = try legacyContainer.decode(Int.self, forKey: .count)
+        }
+        
         let defColor = try container.decode(RGBAColor.self, forKey: .defColor)
         let fixedSize = try container.decode(Bool.self, forKey: .fixedSize)
         let parameters = try container.decode(LCHParameters.self, forKey: .parameters)
 
-        self.init(name, parameters: parameters, colorCount: count, defColor: defColor, fixedSize: fixedSize)
+        self.init(name, parameters: parameters, colorCount: numberOfColors, defColor: defColor, fixedSize: fixedSize)
     }
     
     /// Clone color table
@@ -138,6 +160,8 @@ struct ColorTableLCH : ColorTable {
                 lightness: lightness.clamped(to: 0...100.0), chroma: max(chroma, 0.0), hue: hue < 0.0 ? hue + 360.0 : hue)
             )
         }
+        
+        self.numberOfColors = numColors
         
         return numColors
     }

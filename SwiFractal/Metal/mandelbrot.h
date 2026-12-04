@@ -41,7 +41,7 @@ struct MetalComputeParameters {
 
 // Maximum orbit buffer length. Must match maximum of orbit length in UI.
 // The orbit buffer is private memory of each thread, larger values reduce occupancy.
-#define MAX_ORBIT_LENGTH 100
+#define MAX_ORBIT_LENGTH 20
 
 // Result flags
 // Must match exactly with Swift struct MandelbrotResultFlags

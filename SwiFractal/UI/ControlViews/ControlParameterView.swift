@@ -142,7 +142,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                 }
                 GridRow {
                     Text("Orbitlength")
-                    LinearStepper(value: bFractal.orbitLength, range: 10...100, step: 10)
+                    LinearStepper(value: bFractal.orbitLength, range: 10...20, step: 1)
                         .disabled(fractal.colorizeInside == .defaultColor || fractal.colorizeInside == .distance)
                 }
                 GridRow {
