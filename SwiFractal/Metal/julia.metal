@@ -26,21 +26,11 @@ MandelbrotResult iterateJulia(c64 C, c64 J, constant MetalComputeParameters *MP)
 
     c64 Z = C;                  // Start of iteration: Z = Julia point
     c64 D = 1.0;                // 1st derivation of Z: D = 1
-    c64 Z1 = c64(10.0, 10.0);   // Old Z for fast orbit detection
     f64 nZ = 0.0;               // Squared norm of Z
 
-    int period = 0;             // Period counter for fast orbit detection
-
-    c64 orbits[MAX_ORBIT_LENGTH];   // Orbit values
-    orbits[0] = Z;
-    int orbitIndex = 1;             // Index of next orbit entry
-    int orbitEntries = 1;           // Number of entries in the orbit buffer
-    int orbitLength = clamp(MP->orbitLength, 1, MAX_ORBIT_LENGTH);
-    
-    // Orbit detection tolerances
-    f64 orbitTolerance = f64(MP->orbitTolerance);
-    f64 orbitTolerance2 = f64(MP->orbitTolerance2);
-    f64 fastOrbitTolerance = f64(MP->fastOrbitTolerance);
+    // Period / orbit detection for the inside of the set
+    PeriodDetector detector;
+    initPeriodDetector(detector, Z, MP);
     
     // Convert Float2 values to f64
     f64 logPixel = f64(MP->logPixel);
@@ -145,44 +135,11 @@ MandelbrotResult iterateJulia(c64 C, c64 J, constant MetalComputeParameters *MP)
             };
         }
         
-        if (MP->colorizeInside == CI_ORBITS) {
-            // Long periodicity check
-            int index = findOrbit(orbits, Z, orbitIndex, orbitEntries, orbitTolerance);
-            if (index > -1) {
-                index = findOrbit(orbits, Z, orbitIndex, orbitEntries, orbitTolerance2);
-                return {
-                    flt2(i),                    // smoothIter
-                    nZ.v,                       // norm of last Z
-                    F2_ZERO, F2_ZERO,           // normal.real, normal.imaginary
-                    flt2(orbitEntries - index), // distance = orbit length
-                    F2_ZERO,                    // stripeAvg
-                    F2_ZERO,                    // filament
-                    R_INSIDE                    // flag
-                };
-            }
-            orbits[orbitIndex++] = Z;
-            orbitEntries = min(orbitEntries + 1, orbitLength);
-            if (orbitIndex == orbitLength) { orbitIndex = 0; }
-        }
-        else if (MP->colorizeInside == CI_FAST_ORBITS) {
-            // Simplified periodicity check, no orbit colorization
-            c64 diff = Z - Z1;
-            if (norm(diff) < fastOrbitTolerance) {
-                return {
-                    flt2(i),                // smoothIter
-                    nZ.v,                   // norm of last Z
-                    F2_ZERO, F2_ZERO,       // normal.real, normal.imaginary
-                    flt2(period),           // distance = orbit period
-                    F2_ZERO,                // stripeAvg
-                    F2_ZERO,                // filament
-                    R_INSIDE                // flag
-                };
-            }
-            
-            period++;
-            if (period > orbitLength) {
-                period = 0;
-                Z1 = Z;
+        // Period detection for the inside of the set
+        if (MP->colorizeInside != CI_DEFAULT_COLOR) {
+            MandelbrotResult inside;
+            if (detectPeriod(detector, i, Z, J, MP, inside)) {
+                return inside;
             }
         }
         
@@ -192,6 +149,13 @@ MandelbrotResult iterateJulia(c64 C, c64 J, constant MetalComputeParameters *MP)
             stripeAvg = stripeAvg * stripeSig + stripet * (1 - stripeSig);
         }
 
+    }
+    
+    // Iteration limit reached without bailout and without detected cycle.
+    // Fallback for slowly converging points near the boundary.
+    MandelbrotResult inside;
+    if (detectPeriodAfterIteration(Z, J, MP, inside)) {
+        return inside;
     }
     
     return {

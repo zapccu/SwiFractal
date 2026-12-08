@@ -45,14 +45,7 @@ enum ColorizeInside: Int, NamedIntEnum {
     case brentLambda = 3    // Brent's period detection with lambda calculation for color assignment
     case fastOrbits = 4     // Use fast orbit detection without coloring the interior of Mandelbrot set
     case distance = 5       // Colorize distance inside Mandelbrot set, implies distance calculation
-    
-    /// True if the mode is implemented in the Metal kernels (mandelbrot.metal, julia.metal)
-    nonisolated var isSupportedByMetal: Bool {
-        switch self {
-        case .defaultColor, .orbits, .fastOrbits: return true
-        case .brentOrbits, .brentLambda, .distance: return false
-        }
-    }
+
 }
 
 ///
