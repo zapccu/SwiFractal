@@ -15,19 +15,22 @@ import SwiftUI
 ///
 struct ColorTableStatic: ColorTable {
     
-    // Do not encode/decode the color array
+    /// Coding keys. Do not encode/decode the color array
     enum CodingKeys: String, CodingKey {
         case name, defColor, fixedSize, colors
     }
     
-    // Color table name
+    /// Color table name
     var name: String = "StaticWhite"
     
-    // Color array
+    /// Color array
     var colors: [RGBAColor] = [.white]
     
-    // Default color
+    /// Default color
     var defColor: RGBAColor = .black
+    
+    /// Filament color
+    var filamentColor: RGBAColor = RGBAColor(0.8, 0.9, 1.0)
     
     /// Return number of colors in table or change color table size
     var count: Int {

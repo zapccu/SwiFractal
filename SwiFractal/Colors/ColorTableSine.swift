@@ -47,6 +47,9 @@ struct ColorTableSine : ColorTable {
     /// Default color
     var defColor: RGBAColor = .black
     
+    /// Filament color
+    var filamentColor: RGBAColor = RGBAColor(0.8, 0.9, 1.0)
+
     /// Theta values
     var thetas: [Float] = [0.85, 0.0, 0.15]
     

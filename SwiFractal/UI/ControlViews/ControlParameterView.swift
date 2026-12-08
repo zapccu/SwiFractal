@@ -97,7 +97,6 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
         GroupBox(label: Text("Coloring").foregroundStyle(.blue).font(.headline)) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                 GridRow {
-                    //Text("Colors")
                     Picker(selection: bFractal.coloringName, label: Text("")) {
                         ForEach(FractalAppData.colorings.keys.sorted(), id: \.self) { key in
                             ColoringView(

@@ -39,6 +39,9 @@ struct ColorTableSmooth: ColorTable {
     /// Default color
     var defColor: RGBAColor = .black
     
+    /// Filament color
+    var filamentColor: RGBAColor = RGBAColor(0.8, 0.9, 1.0)
+
     /// Desired number of colors. Updated by resize()
     var numberOfColors: Int
     

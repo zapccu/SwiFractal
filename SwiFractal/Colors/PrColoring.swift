@@ -87,6 +87,9 @@ protocol Coloring: FractalParameters, Sendable {
     /// Return default color
     var defColor: RGBAColor { get }
     
+    /// Return filament color
+    var filamentColor: RGBAColor { get }
+    
     /// Return gradient colors
     var gradient: [Color] { get }
     

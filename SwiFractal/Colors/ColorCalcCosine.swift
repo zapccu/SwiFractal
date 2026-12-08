@@ -49,6 +49,9 @@ struct CosineColoring : Coloring, FractalParameters {
     /// Default color
     var defColor: RGBAColor = .black
     
+    /// Filament color
+    var filamentColor: RGBAColor = RGBAColor(0.8, 0.9, 1.0)
+
     /// Return gradient with 256 colors
     var gradient: [Color] {
         let t = Double.linspace(0.0, 1.0, 256)

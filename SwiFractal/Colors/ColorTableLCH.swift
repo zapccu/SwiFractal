@@ -79,6 +79,9 @@ struct ColorTableLCH : ColorTable {
     /// Default color
     var defColor: RGBAColor = .black
     
+    /// Filament color
+    var filamentColor: RGBAColor = RGBAColor(0.8, 0.9, 1.0)
+
     /// Return gradient colors
     var gradient: [Color] {
         return stride(from: 0, to: colors.count, by: 2).map { colors[$0].color }

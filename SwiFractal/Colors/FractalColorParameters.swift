@@ -92,21 +92,47 @@ struct FractalColorParameters: FractalParameters {
     /// `.simple`: No shading\
     /// `.simple3D`: Simple 3D shading (fast)\
     /// `.blinnPhong`: Blinn-Phong 3D shading
-    //var colorizeOutside = ColorizeOutside(.simple)      // Colorize outside: simple, simple3D, blinnPhong
-    var colorizeOutside: ColorizeOutside = .simple      // Colorize outside: simple, simple3D, blinnPhong
-    var colorizeInside: ColorizeInside = .defaultColor  // Colorize inside: defaultColor, orbits, distance
-    var paletteMode: PaletteMode = .linear              // Palette assignment mode: linear, modulo, hue, huedyn, lchdyn
-    var stripes: Int = 0                                // Stripe density, frequency for stripe average coloring
-                                                        // Range 0-32, 0 = No stripes, default = 0
-    var stripeSig: Double = 0.9                         // Memory parameter for stripe average coloring
-                                                        // Range 0-1, 0 = No stripes, default = 0.9
-    var steps: Int = 0                                  // Step density, frequency for step coloring
-                                                        // Range 0-100, 0 = No steps, default = 0
-    var ncycle: Double = 1.0                            // Color cycling, must be > 0
-    var scale: Double = 1.0                             // Color changing frequency
+    var colorizeOutside: ColorizeOutside = .simple
     
-    var offset: Double = 0.0                            // Offset to first color
-    var compression: Int = 1                            // Color palette compression. nth root of iteration count, must be > 0
+    /// Colorize inside\
+    /// `.defaultColor`: default color\
+    /// `.brentLambda`: Brent's period detection with lambda calculation for color assignment\
+    /// `.brentOrbits`: Brent's period detection\
+    /// `.distance`: Colorize distance inside Mandelbrot set, implies distance calculation\
+    /// `.fastOrbits`: Use fast orbit detection without coloring the interior of Mandelbrot set\
+    /// `.orbits`: Colorize orbits inside Mandelbrot set using full orbit detection
+    var colorizeInside: ColorizeInside = .defaultColor
+    
+    /// Palette assignment mode: linear, modulo, hue, huedyn, lchdyn
+    var paletteMode: PaletteMode = .linear
+    
+    /// Stripe density, frequency for stripe average coloring\
+    /// Range 0-32\
+    /// 0 = No stripes (default)
+    var stripes: Int = 0
+              
+    /// Memory parameter for stripe average coloring\
+    /// Range 0-1\
+    /// 0 = No stripes, default = 0.9
+    var stripeSig: Double = 0.9
+    
+    /// Step density, frequency for step coloring\
+    /// Range 0-100\
+    /// 0 = No steps (default)
+    var steps: Int = 0
+            
+    /// Color cycling, must be > 0
+    var ncycle: Double = 1.0
+    
+    /// Color changing frequency
+    var scale: Double = 1.0
+    
+    /// Offset to first color
+    var offset: Double = 0.0
+    
+    /// Color palette compression\
+    /// nth root of iteration count, must be > 0
+    var compression: Int = 1
 
 }
 

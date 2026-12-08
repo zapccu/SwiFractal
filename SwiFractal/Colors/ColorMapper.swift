@@ -38,9 +38,6 @@ struct ColorMapper : Sendable {
     /// Coloring as color table or nil if coloring is not table based. Used by histogram modes
     let colorTable: (any ColorTable)?
     
-    /// Default color of coloring
-    let defColor: RGBAColor
-    
     /// Square root of ncycle. Defines how many iterations correlate with 1 cycle.
     let sqrtncycle: Double
     
@@ -64,7 +61,6 @@ struct ColorMapper : Sendable {
         let coloring = colorParameters.coloring.coloringType
         self.coloring = coloring
         self.colorTable = coloring as? (any ColorTable)
-        self.defColor = coloring.defColor
         
         self.uses3DShading = colorParameters.colorizeOutside.isAny(of: [.blinnPhong, .simple3d])
         self.usesShading = colorParameters.colorizeMode.isAny(of: [.steps, .stripes])
@@ -138,7 +134,7 @@ struct ColorMapper : Sendable {
         let blending: BlendingMode = .hardLight
         
         var bright = brightness
-        var color = defColor
+        var color = coloring.defColor
         var virtualIndex = cycleIter
 
         // Calculate smooth edge detector. Used to suppress shader effects near the boundary of
@@ -221,7 +217,7 @@ struct ColorMapper : Sendable {
     /// - Returns: Color or nil
     func mapFlags(result: MandelbrotResult) -> RGBAColor? {
         if result.flags.intersects(defaultColorFlags) {
-            return defColor
+            return coloring.defColor
         }
         else if result.flags.isSet(.error) {
             return .red
@@ -229,7 +225,7 @@ struct ColorMapper : Sendable {
         else if result.flags.isSet(.inside) {
             switch colorParameters.colorizeInside {
             case .defaultColor, .fastOrbits:
-                return defColor
+                return coloring.defColor
             case .distance:
                 return coloring.getColor(t: result.distance)
             case .orbits, .brentOrbits:
@@ -253,7 +249,7 @@ struct ColorMapper : Sendable {
     /// - Returns: Color
     func mapColor(result: MandelbrotResult) -> RGBAColor {
         
-        var color: RGBAColor = defColor             // The resulting color, initialized with default color
+        var color: RGBAColor = coloring.defColor    // The resulting color, initialized with default color
         var brightness: Float = 1.0                 // The brightness 0...1
         
         // Color interior of Mandelbrot set
@@ -345,7 +341,7 @@ struct ColorMapper : Sendable {
         // Draw filaments
         // TODO: Make the filament color configurable
         if colorParameters.colorizeOutside == .filaments {
-            color = RGBAColor.lerpExact(from: color, to: RGBAColor(0.8, 0.9, 1.0), factor: Float(result.filament))
+            color = RGBAColor.lerpExact(from: color, to: coloring.filamentColor, factor: Float(result.filament))
         }
 
         // Blending, tone mapping, gamma correction
