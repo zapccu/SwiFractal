@@ -17,7 +17,7 @@ struct ColorMapper : Sendable {
     /// Static color table for coloring the interior of the Mandelbrot set based on orbit length
     let category10 = ColorTableStatic("Category10",
         colors: [0x1f77b4, 0xff7f0e, 0x2ca02c, 0xd62728, 0x9467bd, 0x8c564b, 0xe377c2, 0x7f7f7f, 0xbcbd22, 0x17becf],
-        defColor: .black
+        defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0)
     )
     
     /// Copy of fractal color parameters

@@ -15,7 +15,7 @@ import SwiftUI
 struct ColorTableSine : ColorTable {
 
     enum CodingKeys: String, CodingKey {
-        case name, numberOfColors, defColor, fixedSize, thetas
+        case name, numberOfColors, defColor, filamentColor, fixedSize, thetas
     }
     
     /// Keys of older JSON files, only used for decoding
@@ -64,10 +64,12 @@ struct ColorTableSine : ColorTable {
     ///   - thetas: Array with 3 theta values in range 0-1
     ///   - colorCount: Number of colors
     ///   - defColor: Default color
-    init (_ name: String, thetas: [Float], colorCount: Int, defColor: RGBAColor, fixedSize: Bool = true) {
+    ///   - filamentColor: Filament color
+    init (_ name: String, thetas: [Float], colorCount: Int, defColor: RGBAColor, filamentColor: RGBAColor, fixedSize: Bool = true) {
         self.name = name
         self.thetas = thetas.count == 3 ? thetas : [0.85, 0.0, 0.15]
         self.defColor = defColor
+        self.filamentColor = filamentColor
         self.fixedSize = fixedSize
         self.numberOfColors = colorCount
         _ = self.resize(colorCount: colorCount)
@@ -88,10 +90,11 @@ struct ColorTableSine : ColorTable {
         }
         
         let defColor = try container.decode(RGBAColor.self, forKey: .defColor)
+        let filamentColor = try container.decodeIfPresent(RGBAColor.self, forKey: .filamentColor) ?? RGBAColor(0.8, 0.9, 1.0)
         let fixedSize = try container.decode(Bool.self, forKey: .fixedSize)
         let thetas = try container.decode([Float].self, forKey: .thetas)
 
-        self.init(name, thetas: thetas, colorCount: numberOfColors, defColor: defColor, fixedSize: fixedSize)
+        self.init(name, thetas: thetas, colorCount: numberOfColors, defColor: defColor, filamentColor: filamentColor, fixedSize: fixedSize)
     }
     
     /// Clone color table
@@ -99,7 +102,7 @@ struct ColorTableSine : ColorTable {
     /// - Returns: New color table
     func clone(colorCount: Int = 0) -> ColorTableSine {
         .init(self.name, thetas: self.thetas, colorCount: colorCount == 0 ? self.count : colorCount,
-              defColor: self.defColor, fixedSize: self.fixedSize)
+              defColor: self.defColor, filamentColor: filamentColor, fixedSize: self.fixedSize)
     }
     
     /// Resize color table

@@ -44,7 +44,7 @@ struct LCHParameters: FractalParameters {
 struct ColorTableLCH : ColorTable {
 
     enum CodingKeys: String, CodingKey {
-        case name, numberOfColors, defColor, fixedSize, parameters
+        case name, numberOfColors, defColor, filamentColor, fixedSize, parameters
     }
 
     var name: String
@@ -93,10 +93,12 @@ struct ColorTableLCH : ColorTable {
     ///   - parameters: LCH coloring parameters
     ///   - colorCount: Number of colors
     ///   - defColor: Default color
-    init (_ name: String, parameters: LCHParameters, colorCount: Int, defColor: RGBAColor, fixedSize: Bool = true) {
+    ///   - filamentColor: Filament color
+    init (_ name: String, parameters: LCHParameters, colorCount: Int, defColor: RGBAColor, filamentColor: RGBAColor, fixedSize: Bool = true) {
         self.name = name
         self.parameters = parameters
         self.defColor = defColor
+        self.filamentColor = filamentColor
         self.fixedSize = fixedSize
         self.numberOfColors = colorCount
         
@@ -119,10 +121,11 @@ struct ColorTableLCH : ColorTable {
         }
         
         let defColor = try container.decode(RGBAColor.self, forKey: .defColor)
+        let filamentColor = try container.decodeIfPresent(RGBAColor.self, forKey: .filamentColor) ?? RGBAColor(0.8, 0.9, 1.0)
         let fixedSize = try container.decode(Bool.self, forKey: .fixedSize)
         let parameters = try container.decode(LCHParameters.self, forKey: .parameters)
 
-        self.init(name, parameters: parameters, colorCount: numberOfColors, defColor: defColor, fixedSize: fixedSize)
+        self.init(name, parameters: parameters, colorCount: numberOfColors, defColor: defColor, filamentColor: filamentColor, fixedSize: fixedSize)
     }
     
     /// Clone color table
@@ -130,7 +133,7 @@ struct ColorTableLCH : ColorTable {
     /// - Returns: New color table
     func clone(colorCount: Int = 0) -> ColorTableLCH {
         .init(self.name, parameters: self.parameters, colorCount: colorCount == 0 ? self.count : colorCount,
-              defColor: self.defColor, fixedSize: self.fixedSize)
+              defColor: self.defColor, filamentColor: filamentColor, fixedSize: self.fixedSize)
     }
     
     /// Resize color table

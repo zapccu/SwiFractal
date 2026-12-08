@@ -22,7 +22,7 @@ struct ColorTableSmooth: ColorTable {
     
     /// Do not encode/decode the color array
     enum CodingKeys: String, CodingKey {
-        case name, numberOfColors, defColor, fixedSize, colorPoints
+        case name, numberOfColors, defColor, filamentColor, fixedSize, colorPoints
     }
 
     /// Keys of older JSON files, only used for decoding
@@ -73,9 +73,11 @@ struct ColorTableSmooth: ColorTable {
     ///   - colorPoints: Array with fix color points
     ///   - colorCount: Number of colors
     ///   - defColor: Default color
-    init(_ name: String, colorPoints: [RGBAColor], colorCount: Int, defColor: RGBAColor, fixedSize: Bool = true) {
+    ///   - filamentColor: Filament color
+    init(_ name: String, colorPoints: [RGBAColor], colorCount: Int, defColor: RGBAColor, filamentColor: RGBAColor, fixedSize: Bool = true) {
         self.name = name
         self.defColor = defColor
+        self.filamentColor = filamentColor
         self.fixedSize = fixedSize
         self.colorPoints = colorPoints
         self.numberOfColors = colorCount
@@ -97,10 +99,11 @@ struct ColorTableSmooth: ColorTable {
             numberOfColors = try legacyContainer.decode(Int.self, forKey: .count)
         }
         let defColor        = try container.decode(RGBAColor.self, forKey: .defColor)
+        let filamentColor   = try container.decodeIfPresent(RGBAColor.self, forKey: .filamentColor) ?? RGBAColor(0.8, 0.9, 1.0)
         let fixedSize       = try container.decode(Bool.self, forKey: .fixedSize)
         let colorPoints     = try container.decode([RGBAColor].self, forKey: .colorPoints)
 
-        self.init(name, colorPoints: colorPoints, colorCount: numberOfColors, defColor: defColor, fixedSize: fixedSize)
+        self.init(name, colorPoints: colorPoints, colorCount: numberOfColors, defColor: defColor, filamentColor: filamentColor, fixedSize: fixedSize)
     }
     
     /// Clone color table
@@ -108,7 +111,7 @@ struct ColorTableSmooth: ColorTable {
     /// - Returns: New color table
     func clone(colorCount: Int = 0) -> ColorTableSmooth {
         .init(self.name, colorPoints: self.colorPoints, colorCount: colorCount == 0 ? self.count : colorCount,
-              defColor: self.defColor, fixedSize: self.fixedSize)
+              defColor: self.defColor, filamentColor: filamentColor, fixedSize: self.fixedSize)
     }
     
     /// Resize color table

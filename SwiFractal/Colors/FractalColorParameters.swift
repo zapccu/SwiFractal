@@ -82,7 +82,7 @@ struct FractalColorParameters: FractalParameters {
     
     /// Coloring. Default = Greyscale color table with 1024 colors
     var coloring: EnumColoring = .smooth(smoothColorTable: ColorTableSmooth(
-        "Grey-1024", colorPoints: [RGBAColor(80.0/255.0, 80.0/255.0, 80.0/255.0), .white], colorCount: 1024, defColor: .black)
+        "Grey-1024", colorPoints: [RGBAColor(80.0/255.0, 80.0/255.0, 80.0/255.0), .white], colorCount: 1024, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
     )
     
     /// Colorize mode: iterations, distance, steps, stripes

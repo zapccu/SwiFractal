@@ -39,21 +39,21 @@ class FractalAppData {
     /// Dictionary with colorings
     static var colorings: [String: EnumColoring] = [
         "Grey-1024": .smooth(smoothColorTable: ColorTableSmooth(
-            "Grey-1024", colorPoints: [RGBAColor(80.0/255.0, 80.0/255.0, 80.0/255.0), .white], colorCount: 1024, defColor: .black)
+            "Grey-1024", colorPoints: [RGBAColor(80.0/255.0, 80.0/255.0, 80.0/255.0), .white], colorCount: 1024, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
         "Sine-85_0_15-1024": .sine(sineColorTable: ColorTableSine(
-            "Sine-85_0_15-1024", thetas: [0.85, 0.0, 0.15], colorCount: 1024, defColor: .black)
+            "Sine-85_0_15-1024", thetas: [0.85, 0.0, 0.15], colorCount: 1024, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
         "Sine-11_02_92-1024": .sine(sineColorTable: ColorTableSine(
-            "Sine-11_02_92-1024", thetas: [ 0.11, 0.02, 0.92 ], colorCount: 1024, defColor: .black)
+            "Sine-11_02_92-1024", thetas: [ 0.11, 0.02, 0.92 ], colorCount: 1024, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
-        "Cosine_Rainbow": .cosine(cosineColoring: CosineColoring("Cosine_Rainbow", offset: SIMD3<Float>(0.5, 0.5, 0.5), amplitude: SIMD3<Float>(0.5, 0.5, 0.5), frequency: SIMD3<Float>(1.0, 1.0, 1.0), phase: SIMD3<Float>(0.0, 0.33, 0.67), defColor: .black)
+        "Cosine_Rainbow": .cosine(cosineColoring: CosineColoring("Cosine_Rainbow", offset: SIMD3<Float>(0.5, 0.5, 0.5), amplitude: SIMD3<Float>(0.5, 0.5, 0.5), frequency: SIMD3<Float>(1.0, 1.0, 1.0), phase: SIMD3<Float>(0.0, 0.33, 0.67), defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
-        "Cosine_Fire": .cosine(cosineColoring: CosineColoring("Cosine_Fire", offset: SIMD3<Float>(0.5, 0.5, 0.5), amplitude: SIMD3<Float>(0.5, 0.5, 0.5), frequency: SIMD3<Float>(2.0, 1.0, 0.0), phase: SIMD3<Float>(0.5, 0.2, 0.25), defColor: .black)
+        "Cosine_Fire": .cosine(cosineColoring: CosineColoring("Cosine_Fire", offset: SIMD3<Float>(0.5, 0.5, 0.5), amplitude: SIMD3<Float>(0.5, 0.5, 0.5), frequency: SIMD3<Float>(2.0, 1.0, 0.0), phase: SIMD3<Float>(0.5, 0.2, 0.25), defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
-        "Cosine_Ocean": .cosine(cosineColoring: CosineColoring("Cosine_Ocean", offset: SIMD3<Float>(0.5, 0.5, 0.5), amplitude: SIMD3<Float>(0.5, 0.5, 0.5), frequency: SIMD3<Float>(1.0, 1.0, 0.5), phase: SIMD3<Float>(0.3, 0.2, 0.8), defColor: .black)
+        "Cosine_Ocean": .cosine(cosineColoring: CosineColoring("Cosine_Ocean", offset: SIMD3<Float>(0.5, 0.5, 0.5), amplitude: SIMD3<Float>(0.5, 0.5, 0.5), frequency: SIMD3<Float>(1.0, 1.0, 0.5), phase: SIMD3<Float>(0.3, 0.2, 0.8), defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
-        "Cosine_Neon": .cosine(cosineColoring: CosineColoring("Cosine_Neon", offset: SIMD3<Float>(0.8, 0.5, 0.4), amplitude: SIMD3<Float>(0.2, 0.4, 0.2), frequency: SIMD3<Float>(2.0, 1.0, 1.0), phase: SIMD3<Float>(0.0, 0.25, 0.25), defColor: .black)
+        "Cosine_Neon": .cosine(cosineColoring: CosineColoring("Cosine_Neon", offset: SIMD3<Float>(0.8, 0.5, 0.4), amplitude: SIMD3<Float>(0.2, 0.4, 0.2), frequency: SIMD3<Float>(2.0, 1.0, 1.0), phase: SIMD3<Float>(0.0, 0.25, 0.25), defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
         "LCH_Classic": .lch(
             lchColorTable: ColorTableLCH(
@@ -62,7 +62,7 @@ class FractalAppData {
                     satBase: 28.0, satRange: 75.0, satExponent: 1.0,
                     hueStart: 0.0, hueRange: 360.0, hueExponent: 1.5
                 ),
-                colorCount: 2048, defColor: .black
+                colorCount: 2048, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0)
             )
         ),
         "LCH Fire & Magma": .lch(
@@ -72,7 +72,7 @@ class FractalAppData {
                     satBase: 0.0, satRange: 90.0, satExponent: 1.0,
                     hueStart: 0.0, hueRange: 60.0, hueExponent: 1.2
                 ),
-                colorCount: 2048, defColor: .black
+                colorCount: 2048, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0)
             )
         ),
         "LCH Cyberpunk Neon": .lch(
@@ -82,7 +82,7 @@ class FractalAppData {
                     satBase: 70.0, satRange: 40.0, satExponent: 1.0,
                     hueStart: 320.0, hueRange: -130.0, hueExponent: 0.8
                 ),
-                colorCount: 2048, defColor: .black
+                colorCount: 2048, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0)
             )
         ),
         "LCH Soft Pastel": .lch(
@@ -92,7 +92,7 @@ class FractalAppData {
                     satBase: 20.0, satRange: 20.0, satExponent: 1.0,
                     hueStart: 180.0, hueRange: 360.0, hueExponent: 1.0
                 ),
-                colorCount: 2048, defColor: .black
+                colorCount: 2048, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0)
             )
         )
     ]

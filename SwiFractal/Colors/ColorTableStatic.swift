@@ -17,7 +17,7 @@ struct ColorTableStatic: ColorTable {
     
     /// Coding keys. Do not encode/decode the color array
     enum CodingKeys: String, CodingKey {
-        case name, defColor, fixedSize, colors
+        case name, defColor, filamentColor, fixedSize, colors
     }
     
     /// Color table name
@@ -56,20 +56,23 @@ struct ColorTableStatic: ColorTable {
     ///   - name: Name of color table
     ///   - colors: Array with colors
     ///   - defColor: Default color
-    init(_ name: String, colors: [RGBAColor], defColor: RGBAColor, fixedSize: Bool = true) {
+    ///   - filamentColor: Filament color
+    init(_ name: String, colors: [RGBAColor], defColor: RGBAColor, filamentColor: RGBAColor, fixedSize: Bool = true) {
         self.name = name
         self.defColor = defColor
+        self.filamentColor = filamentColor
         self.fixedSize = fixedSize
         self.colors = colors
     }
     
-    init(_ name: String, colors: [Int], defColor: RGBAColor, fixedSize: Bool = true) {
-        self.colors = colors.map {
+    init(_ name: String, colors: [Int], defColor: RGBAColor, filamentColor: RGBAColor, fixedSize: Bool = true) {
+        let colors = colors.map {
             let b = Float($0 & 0xFF) / 255.0
             let g = Float(($0 >> 8) & 0xFF) / 255.0
             let r = Float(($0 >> 16) & 0xFF) / 255.0
             return RGBAColor(r, g, b)
         }
+        self.init(name, colors: colors, defColor: defColor, filamentColor: filamentColor, fixedSize: fixedSize)
     }
     
     /// Custom decoder. Prevent decoding of color array
@@ -78,17 +81,18 @@ struct ColorTableStatic: ColorTable {
             
         let name      = try container.decode(String.self, forKey: .name)
         let defColor  = try container.decode(RGBAColor.self, forKey: .defColor)
+        let filamentColor = try container.decodeIfPresent(RGBAColor.self, forKey: .filamentColor) ?? RGBAColor(0.8, 0.9, 1.0)
         let fixedSize = try container.decode(Bool.self, forKey: .fixedSize)
         let colors    = try container.decode([RGBAColor].self, forKey: .colors)
 
-        self.init(name, colors: colors, defColor: defColor, fixedSize: fixedSize)
+        self.init(name, colors: colors, defColor: defColor, filamentColor: filamentColor, fixedSize: fixedSize)
     }
     
     /// Clone color table
     /// - Parameter colorCount: Number of colors in table (ignored)
     /// - Returns: New color table
     func clone(colorCount: Int = 0) -> ColorTableStatic {
-        .init(self.name, colors: self.colors, defColor: self.defColor, fixedSize: self.fixedSize)
+        .init(self.name, colors: self.colors, defColor: self.defColor, filamentColor: filamentColor, fixedSize: self.fixedSize)
     }
     
     /// Resize color table
