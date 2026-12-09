@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import MetalCompute
 
 
 ///
@@ -37,15 +38,20 @@ nonisolated struct ResultMatrix: RandomAccessCollection, Sendable {
         buffer = LinearBuffer(width: cols, height: rows, initialValue: .initialValue)
     }
 
-    /// Create result matrix from an array of results (one copy).
+    /// Create result matrix from the output buffer of a Metal calculation.
+    /// The Metal results are decoded directly into the result buffer, without
+    /// an intermediate array and without an initial fill.
     /// - Parameters:
     ///   - rows: Number of rows (image height)
     ///   - cols: Number of columns (image width)
-    ///   - results: Results in row-major order. Must contain rows * cols elements.
-    init(rows: Int, cols: Int, results: [MandelbrotResult]) {
-        precondition(rows * cols == results.count, "Result matrix size mismatch")
-        buffer = LinearBuffer(width: cols, height: rows, initialValue: .initialValue)
-        _ = buffer.pointer.update(fromContentsOf: results)
+    ///   - metalResults: Metal output buffer in row-major order. Must contain at least rows * cols elements.
+    init(rows: Int, cols: Int, metalResults: MetalBuffer<MandelbrotResultMtl>) {
+        let count = rows * cols
+        precondition(metalResults.count >= count, "Result matrix size mismatch")
+        buffer = LinearBuffer(width: cols, height: rows) { destination in
+            guard count > 0, let source = metalResults.pointer.baseAddress, let target = destination.baseAddress else { return }
+            MandelbrotResult.decodeMetal(from: source, into: target, count: count)
+        }
     }
 
     /// Return result by linear index

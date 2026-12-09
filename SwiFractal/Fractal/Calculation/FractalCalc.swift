@@ -369,27 +369,28 @@ enum FractalCalculation<PT: FractalData> {
         
         do {
             let metal = try SharedMetal.compute.get()
-            var kernel: ComputeKernel           // Compute kernel
-            var result: [MandelbrotResult]      // Calculation result
+            let count = cplx2Grid.size
+            
+            // Output buffer in Metal layout. The kernel writes into this buffer,
+            // the results are decoded directly into the result matrix.
+            let output: MetalBuffer<MandelbrotResultMtl> = try metal.makeBuffer(count: count)
             
             if P.initial.kind == .mandelbrot {
-                kernel = try metal.kernel("mandelbrot")
-
                 // Compute the Mandelbrot set
-                result = try await kernel.run(cplx2Grid.pointer, P, count: cplx2Grid.size)
+                let kernel = try metal.kernel("mandelbrot")
+                try await kernel.run(cplx2Grid.pointer, P, count: count, into: output)
             }
             else {
-                kernel = try metal.kernel("julia")
-                let juliaPoint = P.initial.constant.toCplx()
-                
                 // Compute the Julia set
-                result = try await kernel.run(cplx2Grid.pointer, juliaPoint, P, count: cplx2Grid.size)
+                let kernel = try metal.kernel("julia")
+                let juliaPoint = P.initial.constant.toCplx()
+                try await kernel.run(cplx2Grid.pointer, juliaPoint, P, count: count, into: output)
             }
             
-            progress.add(cplx2Grid.size)
+            progress.add(count)
             
             return CombinedResult(
-                ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth, results: result),
+                ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth, metalResults: output),
                 CalculationInfo(state: .completed, extendedInfo: P.extendedInfo)
             )
         }
