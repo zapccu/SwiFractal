@@ -32,11 +32,14 @@ struct MetalComputeParameters {
     float2 stripeSig;
     float2 logPixel;
     float2 invDistThreshold;
-    float2 orbitTolerance;      // Orbit detection: squared tolerance for detection
-    float2 orbitTolerance2;     // Orbit detection: squared tolerance for period refinement
+    float2 logMinSize;          // Interior distance: log(min(0.5, image size))
+    float2 t1;                  // Period detection: squared tolerance for candidates
+    float2 t2;                  // Period verification: squared distance cycle point - Z
+    float2 tNewton;             // Newton: squared tolerance of the step
+    float2 eps;                 // sqrt(t1), detection distance for smooth convergence
     float2 fastOrbitTolerance;  // Fast orbit detection: squared tolerance
     int32_t orbitLength;        // Orbit buffer length, limited to MAX_ORBIT_LENGTH
-    int32_t reserved;           // Padding, struct size must be a multiple of 8
+    int32_t newtonSteps;        // Newton: maximum number of steps
 };
 
 // Maximum orbit buffer length. Must match maximum of orbit length in UI.
@@ -67,8 +70,51 @@ struct MandelbrotResult {
 };
 
 c64 normalize(c64 Z, c64 D);
-int findOrbit(thread c64 *orbits, c64 Z, int orbitIndex, int orbitEntries, f64 tolerance);
-int findOrbit2(thread c64 *orbits, c64 Z, int orbitIndex, int orbitsEntries, f64 tolerance);
+
+// Period and orbit detection. Implemented in periods.metal
+
+// Derivatives of f^period at z
+struct CycleDerivatives {
+    c64 z;
+    c64 dz;     // λ
+    c64 dc;
+    c64 dzz;
+    c64 dzc;
+};
+
+// Verified cycle
+struct CycleInfo {
+    int period;
+    c64 z;                  // Cycle point
+    CycleDerivatives r;     // Derivatives of f^period at z
+};
+
+// State of the period detectors. Only the detector matching colorizeInside is used.
+struct PeriodDetector {
+    // Ring buffer (CI_ORBITS)
+    c64 orbits[MAX_ORBIT_LENGTH];
+    int orbitCount;         // Number of stored values
+    int orbitHead;          // Next write position
+    int orbitCapacity;      // Buffer length, MP->orbitLength limited to MAX_ORBIT_LENGTH
+    
+    // Brent (CI_BRENT, CI_BRENT_LAMBDA, CI_DISTANCE)
+    c64 zRef;
+    int refIter;
+    int power;
+    
+    // Fast orbit detection (CI_FAST_ORBITS)
+    c64 Z1;
+    bool hasZ1;
+    int period;
+    
+    // Don't verify candidates before this iteration
+    int blockedUntil;
+};
+
+void initPeriodDetector(thread PeriodDetector &d, c64 Z0, constant MetalComputeParameters *MP);
+bool detectPeriod(thread PeriodDetector &d, int i, c64 Z, c64 C, constant MetalComputeParameters *MP,
+                  thread MandelbrotResult &result);
+bool detectPeriodAfterIteration(c64 Zn, c64 C, constant MetalComputeParameters *MP, thread MandelbrotResult &result);
 
 // Exact scaling of a f64 value with 2^k. Implemented in mandelbrot.metal.
 f64 inline scale2(f64 a, float s) { return f64(float2(a.v.x * s, a.v.y * s)); }

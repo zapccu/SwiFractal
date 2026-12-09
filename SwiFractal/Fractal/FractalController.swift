@@ -369,8 +369,7 @@ class FractalController {
     
     /// Resolve calculation method .automatic depending on the required precision.
     ///
-    /// - Metal (Metal64) if its 48 bit mantissa is sufficient and the GPU supports the
-    ///   interior coloring mode
+    /// - Metal (Metal64) if its 48 bit mantissa is sufficient
     /// - Double precision on CPU (parallel) if Double is sufficient
     /// - Perturbation on CPU (parallel) if Double's exponent range is sufficient for the deltas (Mandelbrot only)
     /// - Arbitrary precision on CPU (parallel) otherwise
@@ -385,8 +384,7 @@ class FractalController {
         let (strategy, _) = dimensions.renderStrategy(resolution: resolution)
         
         if supported.contains(.metalcompute)
-            && dimensions.isMetal64Sufficient(resolution: resolution)
-            && fractal.getColorParameters().colorizeInside.isSupportedByMetal {
+            && dimensions.isMetal64Sufficient(resolution: resolution) {
             return .metalcompute
         }
         

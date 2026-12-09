@@ -22,12 +22,15 @@ struct MetalComputeParameters {
     var stripeSig: Float2
     var logPixel: Float2
     var invDistThreshold: Float2
-    var orbitTolerance: Float2
-    var orbitTolerance2: Float2
+    var logMinSize: Float2
+    var t1: Float2
+    var t2: Float2
+    var tNewton: Float2
+    var eps: Float2
     var fastOrbitTolerance: Float2
     var orbitLength: Int32
-    var reserved: Int32 = 0
+    var newtonSteps: Int32
     
     /// Maximum orbit buffer length. Must match MAX_ORBIT_LENGTH in mandelbrot.h
-    static let maxOrbitLength = 100
+    static let maxOrbitLength = 20
 }
