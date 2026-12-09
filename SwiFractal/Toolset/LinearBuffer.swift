@@ -31,6 +31,18 @@ final class LinearBuffer<Element: Sendable>: @unchecked Sendable {
         pointer.initialize(repeating: initialValue)
     }
 
+    /// Initialize line buffer without an initial fill
+    /// - Parameters:
+    ///   - width: Width
+    ///   - height: Height
+    ///   - body: Initializes all width * height elements of the uninitialized buffer
+    init(width: Int, height: Int, initializingWith body: (UnsafeMutableBufferPointer<Element>) -> Void) {
+        self.width = width
+        self.height = height
+        self.pointer = .allocate(capacity: width * height)
+        body(pointer)
+    }
+
     deinit {
         pointer.deinitialize()
         pointer.deallocate()
