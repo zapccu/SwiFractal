@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zapccu/Metal64",
       "state" : {
-        "revision" : "7aa1fc0b6e2ab6557832867a38be7a6b1e5f22f8",
-        "version" : "1.1.1"
+        "revision" : "2632106d1aa7d94fa13df4d1a3f0bdd0cb5e16d5",
+        "version" : "1.1.2"
       }
     },
     {
