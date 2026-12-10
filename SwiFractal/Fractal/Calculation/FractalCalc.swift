@@ -36,6 +36,7 @@ enum FractalCalculation<PT: FractalData> {
             .parallel:                  calculateParallel,
             .parallelPerturbation:      calculateParallelPT,
             .metalcompute:              calculateMetal,
+            .metalPerturbation:         calculateMetalPT,
         ]
     }
     
@@ -207,7 +208,8 @@ enum FractalCalculation<PT: FractalData> {
         if P.settings.useSeriesApproximation {
             let halfWidth = P.dimensions.sizeX.toDouble() * 0.5
             let halfHeight = P.dimensions.sizeY.toDouble() * 0.5
-            sa = computeSACoefficients(refOrbit: refOrbit, maxDeltaC: (halfWidth * halfWidth + halfHeight * halfHeight).squareRoot())
+            // hypot avoids the underflow of the squares at deep zoom levels
+            sa = computeSACoefficients(refOrbit: refOrbit, maxDeltaC: hypot(halfWidth, halfHeight))
         }
         
         return PerturbationSetup(refPoint: refPoint, refOrbit: refOrbit, sa: sa, deltaGrid: deltaGrid)
@@ -400,6 +402,60 @@ enum FractalCalculation<PT: FractalData> {
         }
     }
     
+    /// Metal / GPU calculation of Mandelbrot set with perturbation.
+    /// The reference orbit and the series approximation are calculated on the CPU,
+    /// the points are iterated on the GPU with extended exponent deltas (c64e).
+    /// Interior coloring: only default color and fast orbit detection are supported.
+    /// - Parameters:
+    ///   - P: Calculation parameters
+    /// - Returns: Matrix of calculation results in dimensions (height, width)
+    @concurrent nonisolated static func calculateMetalPT(P: DynamicParameters<PT>) async -> CombinedResult {
+        let count = P.osImageWidth * P.osImageHeight
+        
+        // Metal doesn't report progress during the calculation
+        let progress = P.progress
+        progress.reset(total: count)
+        progress.pass(1)
+        
+        // Reference orbit, series approximation and ΔC grid (CPU)
+        let setup = preparePerturbation(P: P)
+        if Task.isCancelled { return CombinedResult(nil, CalculationInfo(state: .cancelled)) }
+        
+        // ΔC axes with extended exponent
+        let deltaReal = setup.deltaGrid.realParts.map { MetalExpReal($0) }
+        let deltaImag = setup.deltaGrid.imagParts.map { MetalExpReal($0) }
+        let ptParameters = MetalPTParameters(width: setup.deltaGrid.width, refCount: setup.refOrbit.count, sa: setup.sa)
+        
+        do {
+            let metal = try SharedMetal.compute.get()
+            let output: MetalBuffer<MandelbrotResultMtl> = try metal.makeBuffer(count: count)
+            
+            let kernel = try metal.kernel("mandelbrotPT")
+            try await kernel.run(deltaReal, deltaImag, setup.refOrbit, P, ptParameters, count: count, into: output)
+            
+            progress.add(count)
+            
+            return CombinedResult(
+                ResultMatrix(rows: P.osImageHeight, cols: P.osImageWidth, metalResults: output),
+                CalculationInfo(state: .completed, extendedInfo: metalPTExtendedInfo(P: P))
+            )
+        }
+        catch {
+            debugPrint(error)
+            return CombinedResult(nil, CalculationInfo(state: .error, extendedInfo: P.extendedInfo, message: error.localizedDescription))
+        }
+    }
+    
+    /// Extended result info of a Metal perturbation calculation.
+    /// Orbit data is only available for the interior modes supported by the kernel.
+    nonisolated static func metalPTExtendedInfo(P: DynamicParameters<PT>) -> ResultContains {
+        var info = P.extendedInfo
+        if !P.colorizeInside.isSupportedByMetalPT {
+            info.clear(.orbits)
+        }
+        return info
+    }
+
 }
 
 
