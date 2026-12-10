@@ -15,6 +15,7 @@ enum CalculationMethod : String, CaseIterable, Identifiable {
     case parallel
     case parallelPerturbation
     case metalcompute
+    case metalPerturbation      // Perturbation on the GPU (Mandelbrot only)
     
     var id: String { "\(Self.self).\(self.rawValue)" }
 }

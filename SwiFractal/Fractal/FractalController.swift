@@ -371,7 +371,9 @@ class FractalController {
     ///
     /// - Metal (Metal64) if its 48 bit mantissa is sufficient
     /// - Double precision on CPU (parallel) if Double is sufficient
-    /// - Perturbation on CPU (parallel) if Double's exponent range is sufficient for the deltas (Mandelbrot only)
+    /// - Perturbation if Double's exponent range is sufficient for the deltas (Mandelbrot only):
+    ///   on the GPU if the interior coloring mode is supported by the Metal perturbation kernel,
+    ///   otherwise on the CPU (parallel)
     /// - Arbitrary precision on CPU (parallel) otherwise
     ///
     /// Other methods are returned unchanged.
@@ -392,6 +394,10 @@ class FractalController {
         case .double, .arbitrary:
             return supported.contains(.parallel) ? .parallel : .sequential
         case .perturbation:
+            if supported.contains(.metalPerturbation)
+                && fractal.getColorParameters().colorizeInside.isSupportedByMetalPT {
+                return .metalPerturbation
+            }
             if supported.contains(.parallelPerturbation) { return .parallelPerturbation }
             if supported.contains(.sequentialPerturbation) { return .sequentialPerturbation }
             return supported.contains(.parallel) ? .parallel : .sequential

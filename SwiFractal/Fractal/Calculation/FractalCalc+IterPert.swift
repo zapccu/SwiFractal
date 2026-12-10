@@ -15,31 +15,40 @@ import Metal64
 
 
 ///
-/// Serial approximation coefficents for an iteration of the reference orbit
+/// Series approximation coefficients for an iteration of the reference orbit.
+///
+/// The coefficients are scaled with the radius r (largest |Δc| of the image):
+/// a = A·r, b = B·r², c = C·r³. With u = Δc / r (|u| ≤ 1) the series is
+/// δz ≈ a·u + b·u² + c·u³. The unscaled coefficients and the powers of Δc over- or underflow
+/// Double at deep zoom levels (A·Δc ≈ δz, but B ≈ A², C ≈ A³ and Δc³), the scaled
+/// coefficients are bounded by the size of δz.
 ///
 struct SACoefficients: Sendable {
-    var a: Cplx         // Coefficient for Δc¹
-    var b: Cplx         // Coefficient for Δc²
-    var c: Cplx         // Coefficient for Δc³
+    var a: Cplx         // Scaled coefficient A·r
+    var b: Cplx         // Scaled coefficient B·r²
+    var c: Cplx         // Scaled coefficient C·r³
+    let radius: Double  // Scaling radius r = largest |Δc|
     let skipIndex: Int  // Number of iterations replaced by the series (0 = no SA)
-
+    
     static let initial = SACoefficients(
-        a: Cplx(1.0, 0.0), b: Cplx.zero, c: Cplx.zero, skipIndex: 0
+        a: Cplx(1.0, 0.0), b: Cplx.zero, c: Cplx.zero, radius: 1.0, skipIndex: 0
     )
     
-    /// Perturbation δz at iteration skipIndex: δz ≈ A·Δc + B·Δc² + C·Δc³
+    /// Perturbation δz at iteration skipIndex: δz ≈ a·u + b·u² + c·u³ with u = Δc / r
     @inline(__always)
     func deltaZ(deltaC: Cplx) -> Cplx {
         guard skipIndex > 0 else { return .zero }
-        let dC2 = deltaC.squared
-        return a * deltaC + b * dC2 + c * dC2 * deltaC
+        let u = deltaC / radius
+        let u2 = u.squared
+        return a * u + b * u2 + c * u2 * u
     }
     
-    /// Derivative dz/dc at iteration skipIndex: d(δz)/dΔc ≈ A + 2·B·Δc + 3·C·Δc²
+    /// Derivative dz/dc at iteration skipIndex: d(δz)/dΔc ≈ (a + 2·b·u + 3·c·u²) / r
     @inline(__always)
     func derivative(deltaC: Cplx) -> Cplx {
         guard skipIndex > 0 else { return .zero }
-        return a + b * deltaC * 2.0 + c * deltaC.squared * 3.0
+        let u = deltaC / radius
+        return (a + b * u * 2.0 + c * u.squared * 3.0) / radius
     }
 }
 
@@ -77,17 +86,20 @@ extension FractalCalculation {
     
     /// Compute series approximation coefficients along reference orbit.
     ///  
-    /// Recursion (Taylor development of perturbation formula):
+    /// Recursion (Taylor development of perturbation formula), scaled with r = maxDeltaC
+    /// (a = A·r, b = B·r², c = C·r³):
     ///  
-    ///   A{n+1} = 2·Zn·An + 1\
-    ///   B{n+1} = 2·Zn·Bn + An²\
-    ///   C{n+1} = 2·Zn·Cn + 2·An·Bn
+    ///   a{n+1} = 2·Zn·an + r\
+    ///   b{n+1} = 2·Zn·bn + an²\
+    ///   c{n+1} = 2·Zn·cn + 2·an·bn
     ///  
     /// Stop recursion when higher terms dominate the error (SA collapses).
     ///
     /// The series must be valid for every pixel, so the check uses the largest |Δc| of the image
     /// (distance of the farthest image corner from the reference point), not the pixel distance.
-    /// The returned coefficients belong to iteration skipIndex: δz_skip ≈ A·Δc + B·Δc² + C·Δc³.
+    /// With the scaling the contributions of the terms for the largest |Δc| are |a|, |b| and |c|.
+    /// Neither the coefficients nor the powers of Δc over- or underflow at deep zoom levels.
+    /// The returned coefficients belong to iteration skipIndex: δz_skip ≈ a·u + b·u² + c·u³, u = Δc / r.
     /// skipIndex is at most refOrbit.count - 2, so at least one iteration step with the
     /// reference orbit remains.
     /// - Parameters:
@@ -95,41 +107,36 @@ extension FractalCalculation {
     ///   - maxDeltaC: Largest |Δc| of the image
     /// - Returns: Coefficients and number of skipped iterations
     nonisolated static func computeSACoefficients(refOrbit: [Cplx], maxDeltaC: Double) -> SACoefficients {
-        guard refOrbit.count > 2, maxDeltaC > 0 else { return SACoefficients.initial }
+        guard refOrbit.count > 2, maxDeltaC > 0, maxDeltaC.isFinite else { return SACoefficients.initial }
         
         let tolerance: Double = 1e-6    // relative error threshold
+        let r = maxDeltaC               // Scaling radius
 
-        var a = Cplx(1.0, 0.0)          // A_1 = 1, B_1 = 0, C_1 = 0 (δz_1 = Δc)
+        var a = Cplx(r, 0.0)            // A_1 = 1, B_1 = 0, C_1 = 0 (δz_1 = Δc), scaled: a_1 = r
         var b = Cplx.zero
         var c = Cplx.zero
 
-        let dC = maxDeltaC
-        let dC2 = dC * dC
-        let dC3 = dC2 * dC
-        
         let lastIndex = refOrbit.count - 2
         
         for n in 1..<lastIndex {
             let z2 = refOrbit[n] * 2.0
 
-            // A_{n+1} = 2·Z_n·A_n + 1
-            let newA: Cplx = z2 * a + 1.0
-            // B_{n+1} = 2·Z_n·B_n + A_n²
+            // a_{n+1} = 2·Z_n·a_n + r
+            let newA: Cplx = z2 * a + r
+            // b_{n+1} = 2·Z_n·b_n + a_n²
             let newB: Cplx = z2 * b + a.squared
-            // C_{n+1} = 2·Z_n·C_n + 2·A_n·B_n
+            // c_{n+1} = 2·Z_n·c_n + 2·a_n·b_n
             let newC: Cplx = z2 * c + a * b * 2.0
 
-            // Contribution of terms for the largest |Δc|:
-            // |A·Δc| vs |B·Δc²| vs |C·Δc³|
-            let aContrib = newA.length * dC
-            let bContrib = newB.length * dC2
-            let cContrib = newC.length * dC3
+            // Contribution of terms for the largest |Δc|: |a| vs |b| vs |c|
+            let aContribTolerance = tolerance * newA.length
+            let bContrib = newB.length
+            let cContrib = newC.length
             
-            // SA collapses if higher terms are getting big
-            let aContribTolerance = tolerance * aContrib
-            if bContrib > aContribTolerance || cContrib > aContribTolerance {
+            // SA collapses if higher terms are getting big. Not finite values also end the series.
+            if !(bContrib <= aContribTolerance) || !(cContrib <= aContribTolerance) || !aContribTolerance.isFinite {
                 // n is the last valid skip index, a, b, c belong to n
-                return SACoefficients(a: a, b: b, c: c, skipIndex: n)
+                return SACoefficients(a: a, b: b, c: c, radius: r, skipIndex: n)
             }
 
             a = newA
@@ -138,7 +145,7 @@ extension FractalCalculation {
         }
 
         // SA is valid up to the last usable index of the reference orbit
-        return SACoefficients(a: a, b: b, c: c, skipIndex: lastIndex)
+        return SACoefficients(a: a, b: b, c: c, radius: r, skipIndex: lastIndex)
     }
     
     nonisolated static func calculatePointZ2PT(deltaC: Cplx, refC: CT, refOrbit: [Cplx],

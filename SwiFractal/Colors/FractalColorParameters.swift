@@ -46,6 +46,11 @@ enum ColorizeInside: Int, NamedIntEnum {
     case fastOrbits = 4     // Use fast orbit detection without coloring the interior of Mandelbrot set
     case distance = 5       // Colorize distance inside Mandelbrot set, implies distance calculation
 
+    /// True if the mode is supported by the Metal perturbation kernel (perturbation.metal).
+    /// Cycle verification needs the full C, which can't be represented in Metal at perturbation zoom depths.
+    nonisolated var isSupportedByMetalPT: Bool {
+        self == .defaultColor || self == .fastOrbits
+    }
 }
 
 ///
