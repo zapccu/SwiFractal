@@ -369,12 +369,15 @@ class FractalController {
     
     /// Resolve calculation method .automatic depending on the required precision.
     ///
-    /// - Metal (Metal64) if its 48 bit mantissa is sufficient
-    /// - Double precision on CPU (parallel) if Double is sufficient
-    /// - Perturbation if Double's exponent range is sufficient for the deltas (Mandelbrot only):
-    ///   on the GPU if the interior coloring mode is supported by the Metal perturbation kernel,
-    ///   otherwise on the CPU (parallel)
-    /// - Arbitrary precision on CPU (parallel) otherwise
+    /// Priority:
+    /// 1. Metal (Metal64) if its 48 bit mantissa is sufficient
+    /// 2. Metal perturbation if the deltas fit into Double's exponent range (strategies .double and
+    ///    .perturbation), the fractal supports it (Mandelbrot) and the interior coloring mode is
+    ///    supported by the kernel. Metal perturbation is also used if Double would be sufficient
+    ///    for absolute coordinates: it is much faster than the CPU, especially with high iteration counts.
+    /// 3. Double precision on CPU (parallel) if Double is sufficient
+    /// 4. Perturbation on CPU (parallel) if the deltas fit into Double's exponent range
+    /// 5. Arbitrary precision on CPU (parallel) otherwise
     ///
     /// Other methods are returned unchanged.
     /// - Parameter method: Selected calculation method
@@ -384,23 +387,33 @@ class FractalController {
         
         let supported = fractal.getSupportedCalculationMethods()
         let (strategy, _) = dimensions.renderStrategy(resolution: resolution)
+        let cpuMethod: CalculationMethod = supported.contains(.parallel) ? .parallel : .sequential
         
+        // 1. Metal with absolute coordinates
         if supported.contains(.metalcompute)
             && dimensions.isMetal64Sufficient(resolution: resolution) {
             return .metalcompute
         }
         
         switch strategy {
-        case .double, .arbitrary:
-            return supported.contains(.parallel) ? .parallel : .sequential
-        case .perturbation:
+        case .double, .perturbation:
+            // 2. Metal perturbation
             if supported.contains(.metalPerturbation)
                 && fractal.getColorParameters().colorizeInside.isSupportedByMetalPT {
                 return .metalPerturbation
             }
+            
+            // 3. Double precision on CPU
+            if strategy == .double { return cpuMethod }
+            
+            // 4. Perturbation on CPU
             if supported.contains(.parallelPerturbation) { return .parallelPerturbation }
             if supported.contains(.sequentialPerturbation) { return .sequentialPerturbation }
-            return supported.contains(.parallel) ? .parallel : .sequential
+            return cpuMethod
+            
+        case .arbitrary:
+            // 5. Arbitrary precision on CPU
+            return cpuMethod
         }
     }
     
