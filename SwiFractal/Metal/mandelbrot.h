@@ -71,6 +71,9 @@ struct MandelbrotResult {
 
 c64 normalize(c64 Z, c64 D);
 
+// Iteration Z² + C for Mandelbrot and Julia sets. Implemented in iteration.metal
+MandelbrotResult iterateZ2(c64 Z0, c64 C, c64 D0, bool isJulia, constant MetalComputeParameters *MP);
+
 // Period and orbit detection. Implemented in periods.metal
 
 // Derivatives of f^period at z

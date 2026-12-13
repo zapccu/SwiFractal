@@ -8,32 +8,28 @@
 import Foundation
 
 
-/// Calculate exponential moving average (EMA) with weight on new value (newValue)
-/// - Parameters:
-///   - newValue: New measure / value
-///   - smooth: Smoothing factor in range 0...1
-///   - previousAvg: Previous average value
-/// - Returns: New average value
+/// Calculate exponential moving average (EMA) of the stripe values.
 ///
-/// - Formula: `St = a * Xt + (1 - a) * St-1`\
-///   St = New average\
-///   Xt = Current value\
-///   a = Smoothing factor (0-1)
-@inline(__always)
-func expMovAvg(newValue: Double, smooth: Double, previousAvg: Double) -> Double {
-    return smooth * newValue + (1.0 - smooth) * previousAvg
-}
-
-/// Calculate exponential moving average (EMA) with weight on on previous average (previousAvg)
+/// The smoothing factor is the weight of the **previous average** (stripe sigma, close to 1):
+///
+/// `St = (1 + s · (b - 1)) · St-1 + s · (1 - b) · Xt`\
+/// St = New average\
+/// Xt = Current value\
+/// b = Smoothing factor (0-1), weight of the previous average\
+/// s = Smooth iteration factor (0-1)
+///
+/// With s = 1 this is the standard EMA `St = b · St-1 + (1 - b) · Xt`.
+/// With s < 1 (bailout iteration) the last value is only partly included, which avoids
+/// discontinuities between iteration bands.
+/// The Metal kernels (iteration.metal, perturbation.metal) use the same formula inline.
 /// - Parameters:
 ///   - previousAvg: Previous average value
-///   - smooth: Smoothing factor in range 0...1
+///   - smooth: Smoothing factor in range 0...1, weight of previous average
 ///   - newValue: New measure / value
 ///   - smoothIter: Optional smooth iteration factor in range 0...1. Default = 1.0
 /// - Returns: New average value
 @inline(__always)
 func expMovAvg(previousAvg: Double, smooth: Double, newValue: Double, smoothIter: Double = 1.0) -> Double {
-    // stripeAvg * (1.0 + smoothIter * (P.MP.stripeSig - 1.0)) + stripet * smoothIter * (1.0 - P.MP.stripeSig)
     return (1.0 + smoothIter * (smooth - 1.0)) * previousAvg + smoothIter * (1.0 - smooth) * newValue
 }
 

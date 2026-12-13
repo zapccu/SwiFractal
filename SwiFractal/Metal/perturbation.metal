@@ -190,7 +190,8 @@ MandelbrotResult iteratePT(c64e dC, device const float4 *refOrbit,
         }
         
         if (MP->bStripes) {
-            // Exponential moving average of stripe value
+            // Exponential moving average of stripe value, weight stripeSig on the previous average.
+            // Same as expMovAvg(previousAvg:smooth:newValue:) in Statistics.swift
             stripeAvg = stripeAvg * stripeSig + stripet * (1 - stripeSig);
         }
         
