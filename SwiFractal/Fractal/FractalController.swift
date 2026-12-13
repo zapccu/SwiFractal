@@ -450,6 +450,14 @@ class FractalController {
         lastSelectedMethod = method
         lastMethod = resolvedMethod
         
+        // An explicitly selected method may not be precise enough for the current area.
+        // Report an error instead of calculating a wrong (pixelated) image.
+        let (strategy, precision) = dimensions.renderStrategy(resolution: resolution)
+        if let message = resolvedMethod.precisionError(strategy: strategy, requiredBits: precision.bits) {
+            self.calcInfo = CalculationInfo(state: .error, message: message)
+            return false
+        }
+        
         let combinedResult = await fractal.calculate(method: resolvedMethod, resolution: resolution, progress: progress)
         
         // Always store the state, so errors and cancellation are reported
