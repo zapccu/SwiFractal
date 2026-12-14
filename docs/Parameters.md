@@ -158,7 +158,7 @@ Offset shifts the palette without changing the speed of the color change. The sh
 | Stripes (0 … 32) | Density of the stripes. The stripe value is sin(Stripes · arg(Z)), averaged over the iterations. Setting a value > 0 switches the mode to *stripes* and the outside to *blinnPhong* |
 | Steps (0 … 100) | Number of color steps per palette pass. Each step is divided into 8 minor steps. Setting a value > 0 switches the mode to *steps* and the outside to *blinnPhong* |
 
-The stripe average is calculated during the iteration. After switching stripes on or changing the stripe density, the image must be recalculated with **Draw**. Steps are applied when drawing, no recalculation is needed.
+The stripe average is calculated during the iteration. After switching stripes on or changing the stripe density, SwiFractal asks to recalculate the image. Steps are applied when drawing, no recalculation is needed.
 
 Stripes and steps change the brightness, not the color. They are faded out within about 3 pixels of the boundary of the set.
 
@@ -183,7 +183,7 @@ Stripes and steps change the brightness, not the color. They are faded out withi
 | Specular (0 … 1) | Strength of the highlights (Blinn-Phong) |
 | Shininess (1 … 30) | Size of the highlights. Higher values give smaller, sharper highlights (Blinn-Phong) |
 | Gamma (0.1 … 9.9) | Gamma correction of the final color. For *overlay* it is the mix factor between overlay and original color instead (values above 1 amplify the effect) |
-| Exposure (−3 … +3 stops) | Brightness factor 2^stops. Only effective with blending mode *multiply* |
+| Exposure (−3 … +3 stops) | Brightness factor 2^stops. With *multiply* and *toneMapping* it scales the light before blending, with the other modes the blended color (in linear color space) |
 | Blending | How the brightness is combined with the color |
 
 ### Blending modes
@@ -195,7 +195,7 @@ Stripes and steps change the brightness, not the color. They are faded out withi
 | hardLight | Strong contrast: dark areas darker, light areas lighter |
 | softLight | Like hardLight, but softer |
 | overlay | hardLight mixed with the original color, mix factor = Gamma |
-| toneMapping | Color × brightness, compressed with a Reinhard curve. Avoids overexposed areas |
+| toneMapping | Color × brightness × exposure, compressed with a Reinhard curve. Avoids overexposed areas, also at high exposure |
 
 ### Filaments
 
