@@ -68,7 +68,7 @@ struct ColorMapper : Sendable {
     
     /// Compress smooth iteration value to prevent frequent color changes near Mandelbrot set.
     /// Compression level is defined in colorParameters.compression as n-th root of smoothIter.
-    /// 1 = no compression, 2 = square root (default)
+    /// 1 = no compression (default), 2 = square root
     /// - Parameter smoothIter: Smooth iteration counter in range 1...MaxIter
     /// - Returns: Compressed smooth iteration counter.
     @inline(__always)
