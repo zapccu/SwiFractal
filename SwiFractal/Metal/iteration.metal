@@ -129,7 +129,7 @@ MandelbrotResult iterateZ2(c64 Z0, c64 C, c64 D0, bool isJulia, constant MetalCo
                 // stripeAvg = stripeAvg /
                 //             (1 - pow(P.colorParameters.stripeSig, Double(i))
                 //             * (1 + smoothIter * (P.colorParameters.stripeSig - 1)))
-                stripeAvg = stripeAvg / (1.0 - pow(stripeSig, f64(i)) * (1.0 + frac * (stripeSig - 1.0)));
+                stripeAvg = stripeAvg / (1.0 - pow(stripeSig, i) * (1.0 + frac * (stripeSig - 1.0)));
             }
 
             smoothIter += float(i);
