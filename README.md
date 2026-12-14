@@ -35,11 +35,20 @@ SwiFractal is a macOS app for calculating and exploring Mandelbrot and Julia set
 4. Change colors, light and shading in the control panel. Changes of color parameters redraw the image without recalculation.
 5. Keep the calculation method on **automatic**. The method used is shown in the status bar.
 
+## Installation
+
+1. Download `SwiFractal-<version>.dmg` from the [releases](https://github.com/zapccu/SwiFractal/releases).
+2. Open the DMG and drag **SwiFractal** to **Applications**.
+3. Start SwiFractal. macOS shows the message *"Apple could not verify 'SwiFractal' is free of malware"*, because the app is not notarized by Apple. Click **Done**.
+4. Open **System Settings → Privacy & Security**, scroll down to *"SwiFractal" was blocked* and click **Open Anyway**. Confirm with your password.
+
+This is necessary only once. The app runs on Macs with Apple Silicon. MPFR and GMP are included, Homebrew is not required.
+
 ## Requirements
 
 - macOS 26 or later
-- A Mac with Metal support (Apple Silicon recommended)
-- Xcode 26 for building
+- A Mac with Apple Silicon (the release DMG contains an arm64 build)
+- For building: Xcode 26 and Homebrew with `mpfr`, `gmp` and `pkgconf`
 
 ## Packages
 
