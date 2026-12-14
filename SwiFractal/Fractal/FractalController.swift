@@ -114,6 +114,10 @@ class FractalController {
     /// is not changed by failed or cancelled calculations, which don't replace the result.
     @ObservationIgnored var resultInfo: CalculationInfo = CalculationInfo(state: .idle)
     
+    /// Stripe parameters used for the stripe average values of the current result,
+    /// nil if the result doesn't contain stripe data
+    @ObservationIgnored var resultStripes: (stripes: Int, stripeSig: Double)? = nil
+    
     /// Calculation method used by the last calculation (automatic resolved)
     @ObservationIgnored var lastMethod: CalculationMethod = .sequential
     
@@ -187,6 +191,7 @@ class FractalController {
         result = nil
         calcInfo = CalculationInfo(state: .idle)
         resultInfo = CalculationInfo(state: .idle)
+        resultStripes = nil
         histogram = nil
     }
     
@@ -458,6 +463,9 @@ class FractalController {
             return false
         }
         
+        // Stripe parameters of this calculation. The stripe average values depend on them
+        let colorParameters = fractal.getColorParameters()
+        
         let combinedResult = await fractal.calculate(method: resolvedMethod, resolution: resolution, progress: progress)
         
         // Always store the state, so errors and cancellation are reported
@@ -469,6 +477,9 @@ class FractalController {
         
         self.result = newResult
         self.resultInfo = combinedResult.info
+        self.resultStripes = combinedResult.info.extendedInfo.isSet(.stripes)
+            ? (colorParameters.stripes, colorParameters.stripeSig)
+            : nil
         self.histogram = Histogram(result: newResult, maxValue: fractal.getLimits().iterations)
         progressFraction = 1
         return true
@@ -500,16 +511,9 @@ class FractalController {
         
         let colorParameters = fractal.getColorParameters()
         
-        // Check if result contains stripe average values
-        if colorParameters.colorizeMode == .stripes && self.resultInfo.extendedInfo.notSet(.stripes) {
-            ToastCenter.shared.show("Results do not contain stripe data. Image must be recalculated", systemImage: "exclamationmark.triangle.fill")
-            debugPrint("No stripe average values in results")
-            return
-        }
-        
-        // Check if result contains orbit length values
-        if colorParameters.colorizeInside.isNone(of: [.defaultColor, .fastOrbits]) && self.resultInfo.extendedInfo.notSet(.orbits) {
-            guard await ToastCenter.shared.showAndWait("Results do not contain orbit data. Image must be recalculated", actionTitle: "Calculate") else {
+        // Check if the result contains the data needed by the color parameters
+        if let reason = recalculationReason(colorParameters: colorParameters) {
+            guard await ToastCenter.shared.showAndWait("\(reason). Image must be recalculated", actionTitle: "Calculate") else {
                 return
             }
             
@@ -560,6 +564,25 @@ class FractalController {
             
             return graphics.cgImage
         }
+    }
+    
+    /// Check if the current result contains the data needed for drawing with the color parameters.
+    /// Stripe average values and orbit data are calculated during the iteration.
+    /// - Parameter colorParameters: Current color parameters
+    /// - Returns: Reason for a recalculation or nil if the result can be drawn
+    func recalculationReason(colorParameters: FractalColorParameters) -> String? {
+        if colorParameters.colorizeMode == .stripes && colorParameters.stripes > 0 {
+            guard let resultStripes else {
+                return "Results do not contain stripe data"
+            }
+            if resultStripes.stripes != colorParameters.stripes || resultStripes.stripeSig != colorParameters.stripeSig {
+                return "Stripe density has changed"
+            }
+        }
+        if colorParameters.colorizeInside.isNone(of: [.defaultColor, .fastOrbits]) && resultInfo.extendedInfo.notSet(.orbits) {
+            return "Results do not contain orbit data"
+        }
+        return nil
     }
     
     /// Debounce time for redraw requests

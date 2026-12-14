@@ -306,21 +306,36 @@ struct RGBAColor: FractalParameters {
         let mode = lightning.blendingMode
         guard mode != .none else { return self }
         
-        if mode == .multiply {
-            // Blending in linear color space
+        switch mode {
+        case .multiply:
+            // Blending in linear color space, exposure scales the light
             let colorLinear = mode.blend(base: self.asLinear, top: value, correction: lightning.exposure)
             let color = RGBAColor.linearToRGB(colorLinear)
             return color.gammaCorrection(lightning.gamma)
-        }
-        else if mode == .overlay {
+            
+        case .toneMapping:
+            // Exposure scales the light before the tone mapping curve compresses it
+            let col3 = mode.blend(base: self.colorValue.xyz, top: value, correction: lightning.exposure)
+            return RGBAColor(col3: col3).gammaCorrection(lightning.gamma)
+            
+        case .overlay:
+            // Gamma is the mix factor of overlay blending
             let col3 = mode.blend(base: self.colorValue.xyz, top: value, correction: lightning.gamma)
-            return RGBAColor(col3: col3)
-        }
-        else {
+            return RGBAColor(col3: col3).applyExposure(lightning.exposure)
+            
+        default:
             let col3 = mode.blend(base: self.colorValue.xyz, top: value)
-            let color = RGBAColor(col3: col3)
-            return color.gammaCorrection(lightning.gamma)
+            return RGBAColor(col3: col3).applyExposure(lightning.exposure).gammaCorrection(lightning.gamma)
         }
+    }
+    
+    /// Exposure: scale the color in linear color space, result clamped to 0...1
+    /// - Parameter exposure: Exposure factor = 2^EV
+    /// - Returns: Color with exposure applied
+    @inline(__always)
+    func applyExposure(_ exposure: Float) -> RGBAColor {
+        guard exposure != 1.0 else { return self }
+        return RGBAColor.linearToRGB(self.asLinear * exposure)     // linearToRGB clamps to 0...1
     }
     
     /// Exact linear interpolation between two colors based on a weight factor
