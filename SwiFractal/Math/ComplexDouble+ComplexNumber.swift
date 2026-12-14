@@ -19,12 +19,14 @@ public typealias Cplx = Complex<Double>
 //
 extension Complex<Double>: ComplexNumber, @retroactive LosslessStringConvertible {
 
-    //typealias RT = Double
-    
+    /// Return precision of complex number, which is the maximum of the real and imaginary part precision
     var precision: Int {
         return Swift.max(real.precision, imaginary.precision)
     }
     
+    /// Parse complex number from string
+    /// - Parameter input: String representation of complex number
+    /// - Returns: Tuple (real part, imaginary part) or nil if parsing fails
     private func parseComplexNumber(_ input: String) -> (real: Double, imag: Double)? {
         guard !input.isEmpty else {
             return (0, 0)
@@ -39,7 +41,7 @@ extension Complex<Double>: ComplexNumber, @retroactive LosslessStringConvertible
             }
         }
         
-        // Regex-Muster mit benannten Gruppen für Realteil, Vorzeichen und Imaginärteil
+        // Regex-pattern mit benannten Gruppen für Realteil, Vorzeichen und Imaginärteil
         let pattern = /^(?<real>[+-]?\d+(?:\.\d+)?)(?<sign>[+-])?(?<imag>\d+(?:\.\d+)?)?i?$/
         
         // Prüfen, ob der gesamte String dem Muster entspricht

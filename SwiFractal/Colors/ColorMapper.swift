@@ -291,16 +291,14 @@ struct ColorMapper : Sendable {
             // Interpolated mapping
             else if colorParameters.paletteMode == .interpolated {
                 color = coloring.getColor(t: cycleIter)
-                //color = coloring.getColor(smoothIter: compressedIter, scale: colorParameters.scale,
-               //                           offset: colorParameters.offset, ncycle: colorParameters.ncycle) * brightness
             }
             
-            /*
-             Todo:
-             else if MP.paletteMode == .hue {
-             color = hsb2rgb(P[0,0], P[0,1], bright)
-             }
-             */
+            // Hue mapping
+            else if colorParameters.paletteMode == .hue {
+                let h = Double(Int(pow((result.smoothIter * 360.0), 1.5)) % 360)
+                // For hsl model saturation must be set to 0.5
+                color = RGBAColor(hsl: HSL(Float(h/360), 0.5, brightness))
+            }
             
             // Hue dynamic mapping
             else if colorParameters.paletteMode == .huedyn {
