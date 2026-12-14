@@ -172,8 +172,7 @@ extension FractalCalculation {
             
             if P.bStripes {
                 // Calculate exponential moving average of stripe value
-                // stripeAvg = expMovAvg(previousAvg: stripeAvg, smooth: P.MP.stripeSig, newValue: stripet)
-                stripeAvg = stripeAvg * P.stripeSig + stripet * (1 - P.stripeSig)
+                stripeAvg = expMovAvg(previousAvg: stripeAvg, smooth: P.stripeSig, newValue: stripet)
             }
         }
         
