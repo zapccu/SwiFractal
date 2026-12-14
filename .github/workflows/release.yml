@@ -114,12 +114,21 @@ jobs:
           mkdir -p dmg
           ditto dist/SwiFractal.app dmg/SwiFractal.app
           ln -s /Applications dmg/Applications
-          hdiutil create \
+          # hdiutil fails sometimes on the runners with "Resource busy / temporarily unavailable"
+          retry() {
+            for attempt in 1 2 3 4 5; do
+              "$@" && return 0
+              echo "Attempt $attempt failed, retrying in 10 s"
+              sleep 10
+            done
+            return 1
+          }
+          retry hdiutil create \
             -volname "SwiFractal ${{ steps.version.outputs.version }}" \
             -srcfolder dmg \
             -ov -format UDZO \
             "${{ steps.version.outputs.dmg }}"
-          hdiutil verify "${{ steps.version.outputs.dmg }}"
+          retry hdiutil verify "${{ steps.version.outputs.dmg }}"
           ls -l "${{ steps.version.outputs.dmg }}"
 
       - name: Attach DMG to release
