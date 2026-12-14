@@ -1,0 +1,143 @@
+name: Release
+
+# Builds the app, bundles the MPFR/GMP libraries, signs ad-hoc and creates a DMG.
+# - Release published: the DMG is attached to the release
+# - Pull request changing the release files, or manual start: the DMG is uploaded
+#   as workflow artifact (for testing)
+#
+# The app is signed ad-hoc (no Apple Developer ID), so it is not notarized.
+# Users have to allow it once in System Settings → Privacy & Security → Open Anyway.
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/bundle-dylibs.sh
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    name: Build DMG
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG="0.0.0-test.${{ github.run_number }}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "dmg=SwiFractal-$VERSION.dmg" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install MPFR and GMP (needed by SwiftMPx)
+        run: brew install mpfr gmp pkgconf
+
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain || echo "Metal toolchain already installed or not required"
+
+      - name: Build Release
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project SwiFractal.xcodeproj \
+            -scheme "SwiFractal Release" \
+            -configuration Release \
+            -destination "generic/platform=macOS" \
+            -derivedDataPath build \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log
+
+      - name: Copy app
+        run: |
+          mkdir -p dist
+          ditto build/Build/Products/Release/SwiFractal.app dist/SwiFractal.app
+
+      - name: Bundle MPFR and GMP
+        run: scripts/bundle-dylibs.sh dist/SwiFractal.app
+
+      - name: Sign ad-hoc
+        run: |
+          # Entitlements of the project plus the App Sandbox, which Xcode adds from ENABLE_APP_SANDBOX
+          cp SwiFractal/SwiFractal.entitlements build/app.entitlements
+          /usr/libexec/PlistBuddy -c "Add :com.apple.security.app-sandbox bool true" build/app.entitlements
+          for lib in dist/SwiFractal.app/Contents/Frameworks/*.dylib; do
+            codesign --force --sign - --timestamp=none "$lib"
+          done
+          codesign --force --sign - --timestamp=none --entitlements build/app.entitlements dist/SwiFractal.app
+          codesign --verify --deep --strict --verbose=2 dist/SwiFractal.app
+          codesign -d --entitlements - dist/SwiFractal.app
+
+      - name: Smoke test without Homebrew libraries
+        run: |
+          # Remove MPFR/GMP, so the app must use the bundled libraries
+          brew uninstall --ignore-dependencies mpfr gmp
+          dist/SwiFractal.app/Contents/MacOS/SwiFractal &
+          PID=$!
+          sleep 15
+          if ! kill -0 $PID 2>/dev/null; then
+            echo "Error: app terminated after start"
+            wait $PID || true
+            exit 1
+          fi
+          kill $PID
+          echo "App started successfully"
+
+      - name: Create DMG
+        run: |
+          mkdir -p dmg
+          ditto dist/SwiFractal.app dmg/SwiFractal.app
+          ln -s /Applications dmg/Applications
+          hdiutil create \
+            -volname "SwiFractal ${{ steps.version.outputs.version }}" \
+            -srcfolder dmg \
+            -ov -format UDZO \
+            "${{ steps.version.outputs.dmg }}"
+          hdiutil verify "${{ steps.version.outputs.dmg }}"
+          ls -l "${{ steps.version.outputs.dmg }}"
+
+      - name: Attach DMG to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ steps.version.outputs.tag }}" "${{ steps.version.outputs.dmg }}" --clobber
+
+      - name: Upload DMG as artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.dmg }}
+          path: ${{ steps.version.outputs.dmg }}
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: build.log
