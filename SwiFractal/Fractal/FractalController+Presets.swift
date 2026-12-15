@@ -22,8 +22,9 @@ struct FractalPreset: Sendable {
 }
 
 ///
-/// Loading of presets from bundle resources
+/// Loading of presets from bundle resources. Main actor, because importing a fractal is main actor isolated
 ///
+@MainActor
 enum PresetStore {
     
     /// File name suffix of preset files
