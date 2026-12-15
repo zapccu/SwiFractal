@@ -137,9 +137,5 @@ struct CosineColoring : Coloring, FractalParameters {
         return getColor(t: t)
     }
     
-    func getColor(vindex: Double) -> RGBAColor {
-        return getColor(t: vindex.clamped)
-    }
-    
 }
 

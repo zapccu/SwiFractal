@@ -168,13 +168,4 @@ extension ColorTable {
         let t = Double(iter) / Double(maxIter)
         return getColor(t: t)
     }
-    
-    /// Get color based on floating point iteration counter
-    /// - Parameter vindex: Virtual index in range 0...1
-    /// - Returns: Color
-    @inline(__always)
-    func getColor(vindex: Double) -> RGBAColor {
-        let index = Int(round(vindex.clamped * Double(count - 1)))
-        return colors[index]
-    }
 }

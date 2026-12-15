@@ -50,6 +50,11 @@ extension NamedIntEnum {
 
     /// Decode case
     init(from decoder: any Decoder) throws {
+        self = try Self.decodeDefault(from: decoder)
+    }
+    
+    /// Default decoding by name or Int value. Can be used by custom decoders of conforming types.
+    static func decodeDefault(from decoder: any Decoder) throws -> Self {
         let container = try decoder.singleValueContainer()
 
         if let string = try? container.decode(String.self) {
@@ -58,7 +63,7 @@ extension NamedIntEnum {
                     in: container,
                     debugDescription: "Invalid case name '\(string)' for \(Self.self), allowed: \(Self.allNames)")
             }
-            self = value
+            return value
         } else {
             // Fallback: support Int values
             let raw = try container.decode(Int.self)
@@ -67,7 +72,7 @@ extension NamedIntEnum {
                     in: container,
                     debugDescription: "Invalid rawValue \(raw) for \(Self.self), allowed: \(Self.allValues)")
             }
-            self = value
+            return value
         }
     }
     

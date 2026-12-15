@@ -63,11 +63,24 @@ enum ColorizeInside: Int, NamedIntEnum {
 enum PaletteMode: Int, NamedIntEnum {
     case linear           = 0   // linear color mapping
     case interpolated     = 1   // Interpolation
-    case hue              = 2
-    case huedyn           = 3
+    case hue              = 2   // Rainbow hue circle, uses the color changing parameters
+    case huedyn           = 3   // Hue red ... violet over the iteration range of the image
     case histogram        = 5   // Histogram color mapping
     case inverseHistogram = 6   // Inverse histogram coloring
-    case cycling          = 7
+    
+    /// Decode case. The removed mode "cycling" (7) was never implemented and is mapped to *interpolated*
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let name = try? container.decode(String.self), name == "cycling" {
+            self = .interpolated
+        }
+        else if let raw = try? container.decode(Int.self), raw == 7 {
+            self = .interpolated
+        }
+        else {
+            self = try Self.decodeDefault(from: decoder)
+        }
+    }
 }
 
 ///
