@@ -160,7 +160,7 @@ Offset shifts the palette without changing the speed of the color change. It is 
 
 The stripe average is calculated during the iteration. After switching stripes on or changing the stripe density, SwiFractal asks to recalculate the image. Steps are applied when drawing, no recalculation is needed.
 
-Stripes and steps change the brightness, not the color. They are faded out within about 3 pixels of the boundary of the set.
+Stripes and steps change the brightness, not the color. They are faded out within about 3 image pixels of the boundary of the set, independent of the oversampling.
 
 ## Light and shading
 
