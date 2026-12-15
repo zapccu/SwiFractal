@@ -98,21 +98,23 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                 GridRow {
                     Picker(selection: bFractal.coloringName, label: Text("")) {
-                        ForEach(FractalAppData.colorings.keys.sorted(), id: \.self) { key in
-                            ColoringView(
-                                coloring: FractalAppData.colorings[key]!,
-                                size: CGSize(width: 100, height: 20),
-                                label: key
-                            )
-                            .tag(key)
+                        ForEach(FractalAppData.coloringNames, id: \.self) { key in
+                            if let coloring = FractalAppData.coloring(named: key) {
+                                ColoringView(
+                                    coloring: coloring,
+                                    size: CGSize(width: 100, height: 20),
+                                    label: FractalAppData.isPresetColoring(key) ? "Preset: \(key)" : key
+                                )
+                                .tag(key)
+                            }
                         }
                     }.onAppear {
-                        // Add Coloring to FractalAppData.colorings
-                        if FractalAppData.colorings.index(forKey: fractal.coloringName) == nil {
+                        // Make the coloring of the current fractal selectable
+                        if FractalAppData.coloring(named: fractal.coloringName) == nil {
                             FractalAppData.addColoring(coloring: fractal.coloring, name: fractal.coloringName)
                         }
                     }.onChange(of: fractal.coloringName) { _, newValue in
-                        if let coloring = FractalAppData.colorings[newValue] {
+                        if let coloring = FractalAppData.coloring(named: newValue) {
                             fractal.coloring = coloring
                             controller.requestRedraw()
                         }
