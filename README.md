@@ -13,7 +13,7 @@ SwiFractal is a macOS app for calculating and exploring Mandelbrot and Julia set
 - **Coloring**
   - Color tables (smooth gradients, sine tables, LCH tables) and calculated colorings (cosine palettes)
   - Coloring by iteration count, exterior distance, steps or stripes
-  - Palette mappings: linear, interpolated, dynamic hue, histogram, inverse histogram
+  - Palette mappings: linear, interpolated, hue (rainbow), dynamic hue, histogram, inverse histogram
   - Color changing parameters: compression, cycles, scale, offset
 - **Light and shading:** simple 3D shading, Blinn-Phong shading, filaments, blending modes, gamma and exposure
 - **Interior of the Mandelbrot set:** period detection (ring buffer or Brent's algorithm with Newton verification), coloring by period, multiplier |λ| or interior distance

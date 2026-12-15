@@ -41,6 +41,14 @@ struct ColorMapper : Sendable {
     /// Square root of ncycle. Defines how many iterations correlate with 1 cycle.
     let sqrtncycle: Double
     
+    /// Dynamic hue mapping: compressed smallest iteration count of the image and range to the largest one
+    let huedynMin: Double
+    let huedynRange: Double
+    
+    /// Dynamic hue mapping: largest hue (0.8 = violet), so that low and high iteration counts
+    /// don't get the same color
+    static let huedynMaxHue: Double = 0.8
+    
     /// 3D shading is enabled (simple 3D or Blinn-Phong)
     let uses3DShading: Bool
     
@@ -58,6 +66,12 @@ struct ColorMapper : Sendable {
         self.lightning = lightning
         self.sqrtncycle = sqrt(max(colorParameters.ncycle, 1))
         
+        let compression = colorParameters.compression
+        let minIter = Self.compress(histogram.minValue, compression: compression)
+        let maxIter = Self.compress(histogram.maxValue, compression: compression)
+        self.huedynMin = minIter
+        self.huedynRange = max(maxIter - minIter, 0.0)
+        
         let coloring = colorParameters.coloring.coloringType
         self.coloring = coloring
         self.colorTable = coloring as? (any ColorTable)
@@ -73,7 +87,17 @@ struct ColorMapper : Sendable {
     /// - Returns: Compressed smooth iteration counter.
     @inline(__always)
     func compress(smoothIter: Double) -> Double {
-        let compression = Double(max(colorParameters.compression, 1))
+        Self.compress(smoothIter, compression: colorParameters.compression)
+    }
+    
+    /// Compress smooth iteration value: n-th root with n = compression
+    /// - Parameters:
+    ///   - smoothIter: Smooth iteration value
+    ///   - compression: Compression level, 1 = no compression
+    /// - Returns: Compressed value
+    @inline(__always)
+    static func compress(_ smoothIter: Double, compression: Int) -> Double {
+        let compression = Double(max(compression, 1))
         guard compression > 1 else { return smoothIter }    // No compression
         
         if compression == 2 { return sqrt(smoothIter) }
@@ -82,14 +106,18 @@ struct ColorMapper : Sendable {
     }
     
     /// Color cycling
+    ///
+    /// Position in the palette: `fract(smoothIter · scale / √ncycle + offset)`.
+    /// Each time the position increases by 1, the palette is passed through once.
     /// - Parameters:
     ///   - smoothIter: Smooth iteration value in range 1...MaxIter. Usually result of *compress()*
     ///   - scale: Frequency of color changing
-    ///   - offset: Offset to first value in color table
-    ///   Modulo division by *sqrtncycle* allows to determine after how many (transformed) iteration steps the color repeats,
+    ///   - offset: Shift of the palette in palette passes, range 0...1 (1 = one full pass).
+    ///     Independent of *scale* and *ncycle*.
+    ///   *sqrtncycle* (√ncycle) defines after how many (transformed) iteration steps the palette repeats,
     ///   regardless of the absolute iteration depth. 1 = Full color cycle every 1 iteration (default).
     ///   *sqrtncycle* must be > 0.
-    /// - Returns: Smooth iteration counter in range 0...1
+    /// - Returns: Position in palette in range 0..<1
     ///
     /// **About scale**
     ///
@@ -114,7 +142,8 @@ struct ColorMapper : Sendable {
     /// Moire effects. 3D looks.
     @inline(__always)
     func cycle(smoothIter: Double, scale: Double = 1.0, offset: Double = 0.0) -> Double {
-        return (fmod(smoothIter * scale + offset, sqrtncycle) / sqrtncycle)
+        let position = smoothIter * scale / sqrtncycle + offset
+        return position - floor(position)
     }
     
     @inline(__always)
@@ -180,7 +209,7 @@ struct ColorMapper : Sendable {
             bright = blending.blend(base: Float(bright), top: Float(shader/nshader)) * (1.0 - dist) + dist * bright
         }
         
-        color = coloring.getColor(vindex: virtualIndex)
+        color = coloring.getColor(t: virtualIndex)
         return (color, Float(bright))
     }
     
@@ -293,18 +322,18 @@ struct ColorMapper : Sendable {
                 color = coloring.getColor(t: cycleIter)
             }
             
-            // Hue mapping
+            // Hue mapping: rainbow palette (fully saturated hue circle), controlled by the
+            // color changing parameters like interpolated mapping. Independent of the coloring.
             else if colorParameters.paletteMode == .hue {
-                let h = Double(Int(pow((result.smoothIter * 360.0), 1.5)) % 360)
-                // For hsl model saturation must be set to 0.5
-                color = RGBAColor(hsl: HSL(Float(h/360), 0.5, brightness))
+                color = RGBAColor(hsb: HSB(Float(cycleIter), 1.0, 1.0))
             }
             
-            // Hue dynamic mapping
+            // Dynamic hue mapping: the iteration range of the image (after compression) is mapped to
+            // the hue range red ... violet, so the colors adapt to the image at every zoom level.
+            // Independent of the coloring, cycles, scale and offset.
             else if colorParameters.paletteMode == .huedyn {
-                let h = Double(Int(pow((result.smoothIter * 360.0), 1.5)) % 360)
-                // For hsl model saturation must be set to 0.5
-                color = RGBAColor(hsb: HSB(Float(h/360), 1.0, brightness))
+                let t = huedynRange > 0 ? ((compressedIter - huedynMin) / huedynRange).clamped(to: 0...1) : 0.0
+                color = RGBAColor(hsb: HSB(Float(t * Self.huedynMaxHue), 1.0, 1.0))
             }
             
             // Histogram mapping

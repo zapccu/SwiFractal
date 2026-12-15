@@ -23,6 +23,11 @@ struct Histogram {
     /// Number of result matrix elements matching histogram criteria.
     /// If no element is matching the histogram criteria, all pixels must be set to default color.
     var escapedCount: Int
+    
+    /// Smallest and largest histogram value (smooth iteration count) of the escaped points.
+    /// Both are 0 if no point escaped. Used by dynamic hue mapping.
+    private(set) var minValue: Double = 0.0
+    private(set) var maxValue: Double = 0.0
 
     /// Create histogram from result matrix.
     /// - Parameters:
@@ -36,16 +41,26 @@ struct Histogram {
         // Count results with same result value (i.e. iteration count).
         // Result value must be < maxValue and result.isValidHistValue must be true.
         var counts: [Int] = Array(repeating: 0, count: maxValue)
+        var minHist = Double.infinity
+        var maxHist = -Double.infinity
 
         // Process internal grid of matrix directly
         for element in result {
             // Count only elements containing valid histogram values
             if element.hasValidHistValue {
+                let value = element.histValue
                 // Value must fit into array bounds
-                let stage = min(Int(element.histValue), maxHistValue)
+                let stage = min(Int(value), maxHistValue)
                 counts[stage] += 1
                 escapedCount += 1
+                minHist = min(minHist, value)
+                maxHist = max(maxHist, value)
             }
+        }
+        
+        if escapedCount > 0 {
+            self.minValue = max(minHist, 0.0)
+            self.maxValue = max(maxHist, self.minValue)
         }
         
         if escapedCount == 0 {

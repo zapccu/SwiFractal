@@ -329,7 +329,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                     }
                     GridRow {
                         Text("Offset")
-                        LinearSlider(value: bFractal.offset, range: 0...10, format: "%.0f", width: 120)
+                        LinearSlider(value: bFractal.offset, range: 0...1, step: 0.01, format: "%.2f", width: 120)
                             .onChange(of: fractal.offset) {
                                 controller.requestRedraw()
                             }

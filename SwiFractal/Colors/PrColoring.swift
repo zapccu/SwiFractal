@@ -105,8 +105,5 @@ protocol Coloring: FractalParameters, Sendable {
     /// Return color for Int iteration counter in range 0...MaxIter
     func getColor(iter: Int, maxIter: Int) -> RGBAColor
     
-    /// Return color for virtual index in range 0...1
-    func getColor(vindex: Double) -> RGBAColor
-    
 }
 

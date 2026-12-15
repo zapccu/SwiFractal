@@ -83,20 +83,20 @@ Changing *Inside* from *Default color* or *Fast orbits* to one of the other mode
 |---|---|---|
 | linear | Iteration count / maximum iterations. The palette is passed once over the whole iteration range (tables with different first and last color forth and back). Integer iteration count, so color bands are visible | no |
 | interpolated | Smooth iteration count after compression and color cycling, colors interpolated | yes |
-| huedyn | Hue calculated from the smooth iteration count, independent of the coloring | no |
+| hue | Rainbow colors (fully saturated hue circle) instead of the coloring, otherwise like *interpolated* | yes |
+| huedyn | Dynamic hue: the iteration range of the current image is spread over the hues red … violet. Adapts to every zoom level. Independent of the coloring | compression only |
 | histogram | Colors distributed according to the frequency of the iteration counts in the image. Every color is used by about the same number of pixels | no |
 | inverseHistogram | As histogram, palette reversed | no |
-| hue, cycling | Not implemented yet. The outside is drawn in the default color | – |
 
 ## Color changing: compression, cycles, scale, offset
 
-These four parameters control how fast the colors change with the iteration count. They apply to the mapping *interpolated* and to the modes *distance*, *steps* and *stripes*.
+These four parameters control how fast the colors change with the iteration count. They apply to the mappings *interpolated* and *hue* and to the modes *distance*, *steps* and *stripes*.
 
 The color of a pixel is calculated in three steps:
 
 ```
 1. compressed = iterations ^ (1 / Compression)
-2. position   = (compressed · Scale + Offset) / √Cycles
+2. position   = compressed · Scale / √Cycles + Offset
 3. color      = palette at the fractional part of position
 ```
 
@@ -140,16 +140,16 @@ Scale multiplies the speed of the color change. It acts like the inverse of √C
 | 2 … 20 | Ring structures. Details near the boundary become more visible |
 | 20 … 50 | Very fast color change, moiré effects and 3D-like looks |
 
-### Offset (0 … 10)
+### Offset (0 … 1)
 
-Offset shifts the palette without changing the speed of the color change. The shift is Offset / √Cycles palette passes. With Cycles = 1 the offset is a full number of passes, so whole-number offsets have no visible effect. Increase *Cycles* to use the offset for fine shifts: with Cycles = 100, an offset of 5 shifts the colors by half a palette.
+Offset shifts the palette without changing the speed of the color change. It is measured in palette passes and is independent of Cycles and Scale: 0.5 shifts the colors by half a palette, 1 is a full pass and looks like 0.
 
 ### Recommendations
 
 1. Start with Compression 2, Cycles 1, Scale 1, Offset 0 and mapping *interpolated*.
 2. If the colors turn into noise near the boundary, increase Compression or reduce Scale.
 3. If the image looks too uniform, increase Scale or reduce Cycles.
-4. Use Offset (with Cycles > 1) to move a specific color to an interesting structure.
+4. Use Offset to move a specific color to an interesting structure.
 
 ## Stripes and steps
 
