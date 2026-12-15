@@ -130,10 +130,15 @@ struct Lightning {
         // Brightness = ambient light + diffuse light + specular light
         var brightness = parameters.ambient + parameters.diffuse * diffuseLight + parameters.specular * specularLight
         
-        // Add intensity
-        brightness = blending == .hardLight
-            ? brightness * parameters.opacity + (1 - parameters.opacity) * 0.5
-            : brightness * parameters.opacity + (1 - parameters.opacity)
+        // Add intensity. Opacity 0 must give the neutral brightness of the blending mode:
+        // 0.5 for hardLight, overlay and softLight (no change of the color), 1 for multiply
+        // and tone mapping
+        switch blending {
+        case .hardLight, .overlay, .softLight:
+            brightness = brightness * parameters.opacity + (1 - parameters.opacity) * 0.5
+        default:
+            brightness = brightness * parameters.opacity + (1 - parameters.opacity)
+        }
         
         return Float(max(brightness, 0.0))
     }
