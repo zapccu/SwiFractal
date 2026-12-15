@@ -10,7 +10,7 @@
             "stripes": 0,
             "colorizeInside": "defaultColor",
             "colorizeOutside": "blinnPhong",
-            "ncycle": 1,
+            "ncycle": 32,
             "stripeSig": 0.9,
             "paletteMode": "interpolated",
             "scale": 1,
