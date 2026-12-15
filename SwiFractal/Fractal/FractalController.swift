@@ -544,7 +544,8 @@ class FractalController {
         let lightning = Lightning(fractal.getLightningParameters())
         
         // Create a color mapper
-        let mapper = ColorMapper(colorParameters: colorParameters, limits: limits, histogram: histogram, lightning: lightning)
+        let mapper = ColorMapper(colorParameters: colorParameters, limits: limits, histogram: histogram, lightning: lightning,
+                                 oversampling: dimensions.oversampling)
         
         // Map results to colors in parallel, outside the main actor
         guard let pixels = await Self.mapColors(result: result, mapper: mapper) else {

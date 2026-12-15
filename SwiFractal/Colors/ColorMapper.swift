@@ -58,13 +58,26 @@ struct ColorMapper : Sendable {
     /// Result flags mapped to default color
     let defaultColorFlags: MandelbrotResultFlags = [.defaultColor, .maxIterations, .calculate]
     
+    /// Logarithm of the distance in calculated (oversampled) pixels, at which stripes and steps
+    /// are faded out by 50%: 3 image pixels, independent of the oversampling
+    let logFadeDistance: Double
+    
     /// Initialize colormapper
-    init(colorParameters: FractalColorParameters, limits: FractalLimits, histogram: Histogram, lightning: Lightning) {
+    /// - Parameters:
+    ///   - colorParameters: Color parameters
+    ///   - limits: Limits of the calculation
+    ///   - histogram: Histogram of the results
+    ///   - lightning: Lightning parameters
+    ///   - oversampling: Oversampling factor of the results. Default = 1
+    init(colorParameters: FractalColorParameters, limits: FractalLimits, histogram: Histogram, lightning: Lightning, oversampling: Int = 1) {
         self.colorParameters = colorParameters
         self.limits = limits
         self.histogram = histogram
         self.lightning = lightning
         self.sqrtncycle = sqrt(max(colorParameters.ncycle, 1))
+        
+        // The exterior distance of the results is measured in oversampled pixels
+        self.logFadeDistance = log(3.0 * Double(max(oversampling, 1)))
         
         let compression = colorParameters.compression
         let minIter = Self.compress(histogram.minValue, compression: compression)
@@ -170,8 +183,8 @@ struct ColorMapper : Sendable {
         // the Mandelbrot set.
         //let distD = -logDistance / 12.0
         //let dist = Float(1.0 / (1 + exp(-10 * (distD - 0.5))))
-        let midPixels = 3.0                       // ab dieser Distanz in Pixeln wird ausgeblendet
-        let dist = Float(1.0 / (1 + exp(10.0 / 12.0 * (logPixelDist - log(midPixels)))))
+        // Faded out by 50% at a distance of 3 image pixels (logFadeDistance)
+        let dist = Float(1.0 / (1 + exp(10.0 / 12.0 * (logPixelDist - logFadeDistance))))
         
         // Shaders: steps and/or stripes
         var nshader: Float = 0
