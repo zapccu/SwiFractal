@@ -1,0 +1,85 @@
+{
+    "fractalType": "Mandelbrot",
+    "dataType": "MandelbrotParameters<Double>",
+    "precision": "double",
+    "parameters": {
+        "name": "MandelbrotSet",
+        "colorParameters": {
+            "colorizeMode": "iterations",
+            "colorizeInside": "defaultColor",
+            "colorizeOutside": "simple",
+            "paletteMode": "linear",
+            "steps": 0,
+            "stripes": 0,
+            "stripeSig": 0.9,
+            "ncycle": 1,
+            "scale": 1,
+            "offset": 0,
+            "compression": 1,
+            "coloringName": "Grey-1024",
+            "coloring": {
+                "smooth": {
+                    "smoothColorTable": {
+                        "name": "Grey-1024",
+                        "numberOfColors": 1024,
+                        "defColor": {
+                            "alpha": 1,
+                            "blue": 0,
+                            "red": 0,
+                            "green": 0
+                        },
+                        "fixedSize": false,
+                        "colorPoints": [
+                            {
+                                "alpha": 1,
+                                "blue": 0.3137255,
+                                "red": 0.3137255,
+                                "green": 0.3137255
+                            },
+                            {
+                                "alpha": 1,
+                                "blue": 1,
+                                "red": 1,
+                                "green": 1
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "dimensions": {
+            "cornerX": -2.25,
+            "cornerY": -1.5,
+            "sizeY": 3,
+            "sizeX": 3,
+            "oversampling": 1,
+            "precision": {
+                "isDbl": true,
+                "bits": 53
+            }
+        },
+        "lightParameters": {
+            "shininess": 20,
+            "ambient": 0.2,
+            "angle": 45,
+            "gamma": 1,
+            "diffuse": 0.5,
+            "elevation": 45,
+            "specular": 0.5,
+            "opacity": 0.75,
+            "ev": 0,
+            "blendingMode": "none"
+        },
+        "limits": {
+            "bailout": 10000000000,
+            "iterations": 200,
+            "orbitDelta1": 1e-15,
+            "orbitDelta3": 1e-10,
+            "orbitLength": 20,
+            "orbitDeltaF": 10000.0,
+            "newtonTolerance": 1e-24,
+            "newtonSteps": 12,
+            "minIterationCount": 200
+        }
+    }
+}

@@ -22,11 +22,9 @@ struct PresetView: View {
     @State private var selectedPresetName: String = "MandelbrotSet"
     @State private var fit: AspectRatioMode = .fitToFractalSize
 
-    /// Return array with presets of specific kind
+    /// Return array with presets of specific kind. Presets are loaded once, this is only a filter
     private var availablePresets: [FractalPreset] {
-        FractalController.presets.filter {
-            $0.header?.fractalType == selectedKind.rawValue
-        }
+        PresetStore.presets(for: selectedKind)
     }
     
     var body: some View {
@@ -38,9 +36,15 @@ struct PresetView: View {
                 }
             }
             .onChange(of: selectedKind) { _, _ in
+                // Select the first preset of the new type. The preset is applied by
+                // onChange(of: selectedPresetName), only if the name doesn't change apply it here
                 if let first = availablePresets.first {
-                    selectedPresetName = first.name
-                    controller.applyPreset(name: first.name, fit: fit)
+                    if first.name == selectedPresetName {
+                        controller.applyPreset(name: first.name, fit: fit)
+                    }
+                    else {
+                        selectedPresetName = first.name
+                    }
                 }
             }
             .padding(.trailing, 5)

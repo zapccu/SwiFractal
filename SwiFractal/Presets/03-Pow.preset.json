@@ -1,0 +1,76 @@
+{
+    "fractalType": "Mandelbrot",
+    "dataType": "MandelbrotParameters<Double>",
+    "precision": "double",
+    "parameters": {
+        "name": "Pow",
+        "colorParameters": {
+            "colorizeMode": "steps",
+            "steps": 10,
+            "stripes": 0,
+            "colorizeInside": "defaultColor",
+            "colorizeOutside": "blinnPhong",
+            "ncycle": 8,
+            "stripeSig": 0.9,
+            "paletteMode": "linear",
+            "scale": 1,
+            "offset": 0,
+            "compression": 2,
+            "coloringName": "Pow-29_02_9-4096",
+            "coloring": {
+                "sine": {
+                    "sineColorTable": {
+                        "name": "Pow-29_02_9-4096",
+                        "count": 4096,
+                        "defColor": {
+                            "red": 0,
+                            "green": 0,
+                            "blue": 0,
+                            "alpha": 1
+                        },
+                        "fixedSize": false,
+                        "thetas": [
+                            0.29,
+                            0.02,
+                            0.9
+                        ]
+                    }
+                }
+            }
+        },
+        "dimensions": {
+            "cornerX": -1.9854527029227764,
+            "cornerY": 0.00019009159314173224,
+            "sizeX": 1.6118262280429008e-10,
+            "sizeY": 9.065738833463968e-11,
+            "oversampling": 1,
+            "precision": {
+                "isDbl": true,
+                "bits": 53
+            }
+        },
+        "lightParameters": {
+            "shininess": 20,
+            "ambient": 0.2,
+            "angle": 45,
+            "gamma": 1,
+            "diffuse": 0.5,
+            "elevation": 45,
+            "specular": 0.5,
+            "opacity": 0.75,
+            "ev": 0,
+            "blendingMode": "overlay"
+        },
+        "limits": {
+            "bailout": 10000000000,
+            "iterations": 5000,
+            "orbitDelta1": 1e-15,
+            "orbitDelta3": 1e-10,
+            "orbitLength": 20,
+            "orbitDeltaF": 10000.0,
+            "newtonTolerance": 1e-24,
+            "newtonSteps": 12,
+            "minIterationCount": 200
+        }
+    }
+}

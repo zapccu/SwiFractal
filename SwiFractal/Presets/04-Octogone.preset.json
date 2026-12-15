@@ -1,0 +1,76 @@
+{
+    "fractalType": "Mandelbrot",
+    "dataType": "MandelbrotParameters<Double>",
+    "precision": "double",
+    "parameters": {
+        "name": "Octogone",
+        "colorParameters": {
+            "colorizeMode": "stripes",
+            "steps": 0,
+            "stripes": 5,
+            "colorizeInside": "defaultColor",
+            "colorizeOutside": "blinnPhong",
+            "ncycle": 32,
+            "stripeSig": 0.9,
+            "paletteMode": "linear",
+            "scale": 1,
+            "offset": 0,
+            "compression": 2,
+            "coloringName": "Octogone-83_01_99-4096",
+            "coloring": {
+                "sine": {
+                    "sineColorTable": {
+                        "name": "Octogone-83_01_99-4096",
+                        "count": 4096,
+                        "defColor": {
+                            "red": 0,
+                            "green": 0,
+                            "blue": 0,
+                            "alpha": 1
+                        },
+                        "fixedSize": false,
+                        "thetas": [
+                            0.83,
+                            0.01,
+                            0.99
+                        ]
+                    }
+                }
+            }
+        },
+        "dimensions": {
+            "cornerX": -1.749289287806423,
+            "cornerY": -1.8709586016347623e-06,
+            "sizeX": 1.0111911308285926e-12,
+            "sizeY": 5.684341886080801e-13,
+            "oversampling": 1,
+            "precision": {
+                "isDbl": true,
+                "bits": 53
+            }
+        },
+        "lightParameters": {
+            "shininess": 20,
+            "ambient": 0.2,
+            "angle": 45,
+            "gamma": 1,
+            "diffuse": 0.5,
+            "elevation": 45,
+            "specular": 0.5,
+            "opacity": 0.75,
+            "ev": 0,
+            "blendingMode": "overlay"
+        },
+        "limits": {
+            "bailout": 10000000000,
+            "iterations": 5000,
+            "orbitDelta1": 1e-15,
+            "orbitDelta3": 1e-10,
+            "orbitLength": 20,
+            "orbitDeltaF": 10000.0,
+            "newtonTolerance": 1e-24,
+            "newtonSteps": 12,
+            "minIterationCount": 200
+        }
+    }
+}

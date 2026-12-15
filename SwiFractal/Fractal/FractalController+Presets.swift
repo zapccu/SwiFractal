@@ -11,20 +11,72 @@ import Foundation
 ///
 /// Fractal parameter preset
 ///
-struct FractalPreset {
-    let name: String    // Name of preset
-    let json: String    // Export-Envelope-JSON (compatible to exportJSONString())
+/// Presets are JSON files in the folder *Presets* (bundle resources), named `<order>-<name>.preset.json`.
+/// The format is the export format of a fractal (compatible to exportJSONString()), so a new preset
+/// can be created by exporting the parameters and copying the file into the folder.
+///
+struct FractalPreset: Sendable {
+    let name: String            // Name of preset (parameters.name)
+    let kind: FractalKindID     // Fractal type
+    let json: Data              // Export JSON
+}
+
+///
+/// Loading of presets from bundle resources
+///
+enum PresetStore {
     
-    /// Decode JSON data and return fractal export header
-    var header: FractalExportHeader? {
-        do {
-            let header = try JSONDecoder().decode(FractalExportHeader.self, from: Data(json.utf8))
-            return header
+    /// File name suffix of preset files
+    static let fileSuffix = ".preset.json"
+    
+    /// All presets, sorted by file name. Loaded and validated once on first access.
+    static let presets: [FractalPreset] = load(bundle: .main)
+    
+    /// Return presets of a fractal type
+    static func presets(for kind: FractalKindID) -> [FractalPreset] {
+        presets.filter { $0.kind == kind }
+    }
+    
+    /// Load and validate all preset files of a bundle.
+    /// Every preset is imported once, so invalid values (e.g. unknown enum cases) are detected here.
+    /// Invalid presets are reported and skipped.
+    /// - Parameter bundle: Bundle with preset files
+    /// - Returns: Valid presets sorted by file name
+    static func load(bundle: Bundle) -> [FractalPreset] {
+        let urls = (bundle.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? [])
+            .filter { $0.lastPathComponent.hasSuffix(fileSuffix) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        
+        var presets: [FractalPreset] = []
+        for url in urls {
+            do {
+                let data = try Data(contentsOf: url)
+                let header = try JSONDecoder().decode(FractalExportHeader.self, from: data)
+                guard let kind = FractalKindID(rawValue: header.fractalType) else {
+                    throw FractalIOError.unknownType(header.fractalType)
+                }
+                let name = try JSONDecoder().decode(PresetName.self, from: data).parameters.name
+                
+                // Validate the complete preset
+                _ = try FractalRegistry.importJSON(from: data)
+                
+                presets.append(FractalPreset(name: name, kind: kind, json: data))
+            }
+            catch {
+                print("Error: invalid preset \(url.lastPathComponent): \(error)")
+            }
         }
-        catch {
-            print("Error decoding header for preset \(name): \(error)")
-            return nil
+        
+        if presets.isEmpty {
+            print("Error: no presets found in bundle")
         }
+        return presets
+    }
+    
+    /// Name of a preset in the JSON data
+    private struct PresetName: Decodable {
+        struct Parameters: Decodable { let name: String }
+        let parameters: Parameters
     }
 }
 
@@ -39,8 +91,18 @@ extension FractalController {
     ///   - fit: Aspect ratio mode. Default = .ignoreAspectRatio
     func applyPreset(preset: FractalPreset, fit: AspectRatioMode = .ignoreAspectRatio) {
         do {
-            let kind = try FractalRegistry.importJSON(fromString: preset.json)
+            let kind = try FractalRegistry.importJSON(from: preset.json)
             setFractal(kind: kind, fit: fit)
+            
+            // Presets are stored with Double precision. Switch to arbitrary precision,
+            // if the area requires it (deep zoom presets)
+            // (applyNewParameters() resets the resolution, keep the one set by fit)
+            let (strategy, _) = dimensions.renderStrategy(resolution: resolution)
+            if strategy != .double {
+                let fittedResolution = resolution
+                applyNewParameters()
+                resolution = fittedResolution
+            }
         }
         catch {
             debugPrint("Error applying preset \(preset.name): \(error)")
@@ -53,427 +115,11 @@ extension FractalController {
     ///   - fit: Aspect ratio mode. Default = .ignoreAspectRatio
     func applyPreset(name: String, fit: AspectRatioMode = .ignoreAspectRatio) {
         debugPrint("Applying preset: \(name)")
-        guard let preset = Self.presets.first(where: { $0.name == name }) else {
+        guard let preset = PresetStore.presets.first(where: { $0.name == name }) else {
             debugPrint("Preset \(name) not found")
             return
         }
         applyPreset(preset: preset, fit: fit)
     }
-    
-    /// Array with parameter presets
-    static let presets: [FractalPreset] = [
-        FractalPreset(name: "MandelbrotSet", json: """
-        {
-            "fractalType": "Mandelbrot",
-            "dataType": "MandelbrotParameters<Double>",
-            "precision": "double",
-            "parameters": {
-                "name": "MandelbrotSet",
-                "colorParameters": {
-                    "colorizeMode": "iterations",
-                    "colorizeInside": "defaultColor",
-                    "colorizeOutside": "simple",
-                    "paletteMode": "linear",
-                    "steps": 0,
-                    "stripes": 0,
-                    "stripeSig": 0.9,
-                    "ncycle": 1,
-                    "scale": 1,
-                    "offset": 0,
-                    "compression": 1,
-                    "coloringName": "Grey-1024",
-                    "coloring": {
-                        "smooth": {
-                            "smoothColorTable": {
-                                "name": "Grey-1024",
-                                "numberOfColors": 1024,
-                                "defColor": {
-                                    "alpha": 1,
-                                    "blue": 0,
-                                    "red": 0,
-                                    "green": 0
-                                },
-                                "fixedSize": false,
-                                "colorPoints": [
-                                    {
-                                        "alpha": 1,
-                                        "blue": 0.3137255,
-                                        "red": 0.3137255,
-                                        "green": 0.3137255
-                                    },
-                                    {
-                                        "alpha": 1,
-                                        "blue": 1,
-                                        "red": 1,
-                                        "green": 1
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "dimensions": {
-                    "cornerX": -2.25,
-                    "cornerY": -1.5,
-                    "sizeY": 3,
-                    "sizeX": 3,
-                    "oversampling": 1,
-                    "precision": {
-                        "isDbl": true,
-                        "bits": 53
-                    }
-                },
-                "lightParameters": {
-                    "shininess": 20,
-                    "ambient": 0.2,
-                    "angle": 45,
-                    "gamma": 1,
-                    "diffuse": 0.5,
-                    "elevation": 45,
-                    "specular": 0.5,
-                    "opacity": 0.75,
-                    "ev": 0,
-                    "blendingMode": "none"
-                },
-                "limits": {
-                    "bailout": 10000000000,
-                    "iterations": 200,
-                    "orbitDelta1": 1e-15,
-                    "orbitDelta3": 1e-10,
-                    "orbitLength": 20,
-                    "orbitDeltaF": 1e4,
-                    "newtonTolerance": 1e-24,
-                    "newtonSteps": 12,
-                    "minIterationCount": 200
-                }
-            }
-        }
-        """),
-        FractalPreset(name: "Crown", json: """
-        {
-            "fractalType": "Mandelbrot",
-            "dataType": "MandelbrotParameters<Double>",
-            "precision": "double",
-            "parameters": {
-                "name": "Crown",
-                "colorParameters": {
-                    "colorizeMode": "stripes",
-                    "steps": 0,
-                    "stripes": 2,
-                    "colorizeInside": "defaultColor",
-                    "colorizeOutside": "blinnPhong",
-                    "ncycle": 32,
-                    "stripeSig": 0.9,
-                    "paletteMode": "linear",
-                    "scale": 1,
-                    "offset": 0,
-                    "compression": 2,
-                    "coloringName": "Crown-11_02_92-4096",
-                    "coloring": {
-                        "sine": {
-                            "sineColorTable": {
-                                "name": "Crown-11_02_92-4096",
-                                "count": 4096,
-                                "defColor": {
-                                    "red": 0,
-                                    "green": 0,
-                                    "blue": 0,
-                                    "alpha": 1
-                                },
-                                "fixedSize": false,
-                                "thetas": [
-                                    0.11,
-                                    0.02,
-                                    0.92
-                                ]
-                            }
-                        }
-                    }
-                },
-                "dimensions": {
-                    "cornerX": -0.5503295086752807,
-                    "cornerY": -0.6259346555912755,
-                    "sizeX": 2.0374013587343143e-07,
-                    "sizeY": 1.1458947946074716e-07,
-                    "oversampling": 1,
-                    "precision": {
-                        "isDbl": true,
-                        "bits": 53
-                    }
-                },
-                "lightParameters": {
-                    "shininess": 20,
-                    "ambient": 0.2,
-                    "angle": 45,
-                    "gamma": 1,
-                    "diffuse": 0.5,
-                    "elevation": 45,
-                    "specular": 0.5,
-                    "opacity": 0.75,
-                    "ev": 0,
-                    "blendingMode": "overlay"
-                },
-                "limits": {
-                    "bailout": 10000000000,
-                    "iterations": 5000,
-                    "orbitDelta1": 1e-15,
-                    "orbitDelta3": 1e-10,
-                    "orbitLength": 20,
-                    "orbitDeltaF": 1e4,
-                    "newtonTolerance": 1e-24,
-                    "newtonSteps": 12,
-                    "minIterationCount": 200
-                }
-            }
-        }
-        """),
-        FractalPreset(name: "Pow", json: """
-        {
-            "fractalType": "Mandelbrot",
-            "dataType": "MandelbrotParameters<Double>",
-            "precision": "double",
-            "parameters": {
-                "name": "Pow",
-                "colorParameters": {
-                    "colorizeMode": "stripes",
-                    "steps": 10,
-                    "stripes": 0,
-                    "colorizeInside": "defaultColor",
-                    "colorizeOutside": "blinnPhong",
-                    "ncycle": 8,
-                    "stripeSig": 0.9,
-                    "paletteMode": "linear",
-                    "scale": 1,
-                    "offset": 0,
-                    "compression": 1,
-                    "coloringName": "Pow-29_02_9-4096",
-                    "coloring": {
-                        "sine": {
-                            "sineColorTable": {
-                                "name": "Pow-29_02_9-4096",
-                                "count": 4096,
-                                "defColor": {
-                                    "red": 0,
-                                    "green": 0,
-                                    "blue": 0,
-                                    "alpha": 1
-                                },
-                                "fixedSize": false,
-                                "thetas": [
-                                    0.29,
-                                    0.02,
-                                    0.9
-                                ]
-                            }
-                        }
-                    }
-                },
-                "dimensions": {
-                    "cornerX": -1.9854527029227764,
-                    "cornerY": 0.00019009159314173224,
-                    "sizeX": 1.6118262280429008e-10,
-                    "sizeY": 9.065738833463968e-11,
-                    "oversampling": 1,
-                    "precision": {
-                        "isDbl": true,
-                        "bits": 53
-                    }
-                },
-                "lightParameters": {
-                    "shininess": 20,
-                    "ambient": 0.2,
-                    "angle": 45,
-                    "gamma": 1,
-                    "diffuse": 0.5,
-                    "elevation": 45,
-                    "specular": 0.5,
-                    "opacity": 0.75,
-                    "ev": 0,
-                    "blendingMode": "overlay"
-                },
-                "limits": {
-                    "bailout": 10000000000,
-                    "iterations": 5000,
-                    "orbitDelta1": 1e-15,
-                    "orbitDelta3": 1e-10,
-                    "orbitLength": 20,
-                    "orbitDeltaF": 1e4,
-                    "newtonTolerance": 1e-24,
-                    "newtonSteps": 12,
-                    "minIterationCount": 200
-                }
-            }
-        }
-        """),
-        FractalPreset(name: "San Marco", json: """
-        {
-            "fractalType": "Julia",
-            "dataType": "JuliaParameters<Double>",
-            "precision": "double",
-            "parameters": {
-                "name": "San Marco",
-                "cPointX": -0.75,
-                "cPointY": 0.0,
-                "colorParameters": {
-                    "colorizeMode": "iterations",
-                    "steps": 0,
-                    "stripes": 0,
-                    "colorizeInside": "defaultColor",
-                    "colorizeOutside": "simple",
-                    "ncycle": 1,
-                    "stripeSig": 0.9,
-                    "paletteMode": "linear",
-                    "scale": 1,
-                    "offset": 0,
-                    "compression": 1,
-                    "coloringName": "Grey-1024",
-                    "coloring": {
-                        "smooth": {
-                            "smoothColorTable": {
-                                "name": "Grey-1024",
-                                "numberOfColors": 1024,
-                                "defColor": {
-                                    "alpha": 1,
-                                    "blue": 0,
-                                    "red": 0,
-                                    "green": 0
-                                },
-                                "fixedSize": false,
-                                "colorPoints": [
-                                    {
-                                        "alpha": 1,
-                                        "blue": 0.3137255,
-                                        "red": 0.3137255,
-                                        "green": 0.3137255
-                                    },
-                                    {
-                                        "alpha": 1,
-                                        "blue": 1,
-                                        "red": 1,
-                                        "green": 1
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                "dimensions": {
-                    "cornerX": -1.5,
-                    "cornerY": -1.5,
-                    "sizeY": 3,
-                    "sizeX": 3,
-                    "oversampling": 1,
-                    "precision": {
-                        "isDbl": true,
-                        "bits": 53
-                    }
-                },
-                "lightParameters": {
-                    "shininess": 20,
-                    "ambient": 0.2,
-                    "angle": 45,
-                    "gamma": 1,
-                    "diffuse": 0.5,
-                    "elevation": 45,
-                    "specular": 0.5,
-                    "opacity": 0.75,
-                    "ev": 0,
-                    "blendingMode": "none"
-                },
-                "limits": {
-                    "bailout": 10000000000,
-                    "iterations": 200,
-                    "orbitDelta1": 1e-15,
-                    "orbitDelta3": 1e-10,
-                    "orbitLength": 20,
-                    "orbitDeltaF": 1e4,
-                    "newtonTolerance": 1e-24,
-                    "newtonSteps": 12,
-                    "minIterationCount": 200
-                }
-            }
-        }
-        """),
-        FractalPreset(name: "Blue Julia", json: """
-        {
-            "fractalType": "Julia",
-            "dataType": "JuliaParameters<Double>",
-            "precision": "double",
-            "parameters": {
-                "name": "Blue Julia",
-                "cPointX": -0.7269,
-                "cPointY": 0.1889,
-                "colorParameters": {
-                    "colorizeMode": "iterations",
-                    "steps": 0,
-                    "stripes": 0,
-                    "colorizeInside": "defaultColor",
-                    "colorizeOutside": "blinnPhong",
-                    "ncycle": 1,
-                    "stripeSig": 0,
-                    "paletteMode": "linear",
-                    "scale": 1,
-                    "offset": 0,
-                    "compression": 1,
-                    "coloringName": "BlueJulia-85_0_15-4096",
-                    "coloring": {
-                        "sine": {
-                            "sineColorTable": {
-                                "name": "BlueJulia-85_0_15-4096",
-                                "count": 4096,
-                                "defColor": {
-                                    "red": 0,
-                                    "green": 0,
-                                    "blue": 0,
-                                    "alpha": 1
-                                },
-                                "fixedSize": false,
-                                "thetas": [
-                                    0.85,
-                                    0.0,
-                                    0.15
-                                ]
-                            }
-                        }
-                    }
-                },
-                "dimensions": {
-                    "cornerX": -1.5,
-                    "cornerY": -1.5,
-                    "sizeY": 3,
-                    "sizeX": 3,
-                    "oversampling": 1,
-                    "precision": {
-                        "isDbl": true,
-                        "bits": 53
-                    }
-                },
-                "lightParameters": {
-                    "shininess": 20,
-                    "ambient": 0.2,
-                    "angle": 45,
-                    "gamma": 1,
-                    "diffuse": 0.5,
-                    "elevation": 45,
-                    "specular": 0.5,
-                    "opacity": 0.75,
-                    "ev": 0,
-                    "blendingMode": "none"
-                },
-                "limits": {
-                    "bailout": 10000000000,
-                    "iterations": 2000,
-                    "orbitDelta1": 1e-15,
-                    "orbitDelta3": 1e-10,
-                    "orbitLength": 20,
-                    "orbitDeltaF": 1e4,
-                    "newtonTolerance": 1e-24,
-                    "newtonSteps": 12,
-                    "minIterationCount": 200
-                }
-            }
-        }
-        """)
-    ]
     
 }
