@@ -120,6 +120,11 @@ struct ColorTableSine : ColorTable {
             colors[i].blue  = 0.5 + 0.5 * sin((colors[i].blue  + thetas[2]) * pi2)
         }
         
+        // The sine table is periodic: the last color must be exactly the first one. Otherwise
+        // float roundings of sin(2π·(1 + θ)) make the table non-cyclic, and it is traversed
+        // forth and back (twice as fast and mirrored)
+        colors[numColors - 1] = colors[0]
+        
         self.numberOfColors = numColors
         
         return numColors

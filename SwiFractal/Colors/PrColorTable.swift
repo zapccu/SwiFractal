@@ -138,12 +138,14 @@ extension ColorTable {
         var rawIndex = t * interval
         if rawIndex < 0 { rawIndex += interval }
         
-        if cyclic {
-            // First and last color of palette are identical
-            // Modulo divisions are necessary to prevent out of bound errors due to roundings
-            virtualIndex = rawIndex * Double(count)
-            i1 = Int(floor(virtualIndex)) % count
-            i2 = (i1 + 1) % count
+        if cyclic && count > 1 {
+            // First and last color of palette are identical, so one cycle has count - 1 steps:
+            // t = 0 is the first color, t → 1 approaches the last color (= first color).
+            // Modulo division is necessary to prevent out of bound errors due to roundings
+            let steps = count - 1
+            virtualIndex = rawIndex * Double(steps)
+            i1 = Int(floor(virtualIndex)) % steps
+            i2 = i1 + 1
         }
         else {
             // First and last color of palette are different. Reverse index
