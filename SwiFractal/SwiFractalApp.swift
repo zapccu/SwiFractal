@@ -36,8 +36,8 @@ class FractalAppData {
         Self.minIterationCount ... Self.maxIterationCount
     }
     
-    /// Dictionary with colorings
-    static var colorings: [String: EnumColoring] = [
+    /// Built-in colorings
+    static let builtInColorings: [String: EnumColoring] = [
         "Grey-1024": .smooth(smoothColorTable: ColorTableSmooth(
             "Grey-1024", colorPoints: [RGBAColor(80.0/255.0, 80.0/255.0, 80.0/255.0), .white], colorCount: 1024, defColor: .black, filamentColor: RGBAColor(0.8, 0.9, 1.0))
         ),
@@ -100,10 +100,42 @@ class FractalAppData {
     /// The default coloring
     static let defaultColoring: String = "Grey-1024"
 
-    /// Add or replace coloring
-    /// - Parameter coloring: Coloring object
+    /// Coloring of the current preset or imported parameters, if it is not a built-in coloring.
+    /// There is only one such entry: a new preset replaces the coloring of the previous one.
+    static private(set) var presetColoring: (name: String, coloring: EnumColoring)? = nil
+    
+    /// Names of all selectable colorings: preset coloring first, then the built-in colorings sorted by name
+    static var coloringNames: [String] {
+        var names = builtInColorings.keys.sorted()
+        if let presetColoring, builtInColorings[presetColoring.name] == nil {
+            names.insert(presetColoring.name, at: 0)
+        }
+        return names
+    }
+    
+    /// Return coloring by name
+    /// - Parameter name: Name of coloring
+    /// - Returns: Built-in coloring, preset coloring or nil
+    static func coloring(named name: String) -> EnumColoring? {
+        if let coloring = builtInColorings[name] { return coloring }
+        if let presetColoring, presetColoring.name == name { return presetColoring.coloring }
+        return nil
+    }
+    
+    /// Return true if the coloring is the preset coloring
+    static func isPresetColoring(_ name: String) -> Bool {
+        builtInColorings[name] == nil && presetColoring?.name == name
+    }
+    
+    /// Set the coloring of a preset or of imported parameters.
+    /// Built-in colorings are not changed. Any other coloring replaces the previous preset coloring.
+    /// - Parameters:
+    ///   - coloring: Coloring object
+    ///   - name: Name of coloring. Default = name of coloring object
     static func addColoring(coloring: EnumColoring, name: String = "") {
-        FractalAppData.colorings[name.isEmpty ? coloring.coloringType.name : name] = coloring
+        let name = name.isEmpty ? coloring.coloringType.name : name
+        guard builtInColorings[name] == nil else { return }
+        presetColoring = (name, coloring)
     }
     
 }

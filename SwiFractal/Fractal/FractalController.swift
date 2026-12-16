@@ -235,9 +235,8 @@ class FractalController {
         dimensions = fractal.getDimensions()
         initialDimensions = dimensions
         
-        // Add or update coloring.
-        let coloring = fractal.getColoring()
-        FractalAppData.addColoring(coloring: coloring, name: coloring.coloringType.name)
+        // Make the coloring selectable. A coloring that is not built-in replaces the previous preset coloring
+        FractalAppData.addColoring(coloring: fractal.getColoring(), name: fractal.getColorParameters().coloringName)
     }
     
     /// Undo parameter changes
