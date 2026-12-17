@@ -9,14 +9,18 @@ import Foundation
 import SwiftMPx
 
 
-//
-// Static Julia calculation parameters
-//
+///
+/// Static Julia calculation parameters
+///
 nonisolated struct JuliaParameters<RT: PreciseFloatingPoint> : FractalData {
+
+    /// Return default dimensions
+    static var defaultDimensions: FractalDimensions<RT> {
+        FractalDimensions<RT>(cornerX: -1.5, cornerY: -1.5, sizeX: 3.0, sizeY: 3.0)
+    }
     
     /// Return default parameters
     static var defaultData: JuliaParameters<RT> {
-        let defaultDimensions = FractalDimensions<RT>(cornerX: -1.5, cornerY: -1.5, sizeX: 3.0, sizeY: 3.0)
         return JuliaParameters<RT>(dimensions: defaultDimensions)
     }
     
@@ -63,11 +67,14 @@ nonisolated struct JuliaParameters<RT: PreciseFloatingPoint> : FractalData {
     }
     
     /// Initialize Julia set parameters
-    /// - Parameter dimensions: Fractal dimensions
-    init(dimensions: FractalDimensions<RT>) {
+    /// - Parameters:
+    ///   - dimensions: Fractal dimensions
+    ///   - cPointX: Real part of Julia point
+    ///   - cPointY: Imaginary part of Julia point
+    init(dimensions: FractalDimensions<RT> = defaultDimensions, cPointX: RT = .zero, cPointY: RT = .zero) {
         self.dimensions = dimensions
-        self.cPointX    = .zero
-        self.cPointY    = .zero
+        self.cPointX    = cPointX
+        self.cPointY    = cPointY
         self.name       = "JuliaSet"
     }
     

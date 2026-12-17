@@ -50,13 +50,12 @@ struct ControlView: View {
     }
     
     var body: some View {
-        ScrollView([.vertical]) {
-            VStack(alignment: .leading) {
-                //
-                // Buttons
-                //
-                ControlButtonView(controller: controller, method: method)
-                
+        //
+        // Buttons
+        //
+        VStack(alignment: .leading) {
+            ControlButtonView(controller: controller, method: method)
+            ScrollView([.vertical]) {
                 //
                 // Resolution
                 //

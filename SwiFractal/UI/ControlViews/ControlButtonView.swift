@@ -127,6 +127,7 @@ struct ControlButtonView: View {
                 // File export/import
                 //
                 HStack(spacing: 5) {
+                    // Export fractal parameters to JSON file
                     Button(action: {
                         do {
                             exportDocument = FractalJSONDocument(jsonString: try controller.kind.exportJSONString())
@@ -136,25 +137,22 @@ struct ControlButtonView: View {
                         }
                     }) {
                         Image(systemName: "arrow.down.square").font(.title)
-                    }
+                    }.help("Export fractal parameters to JSON file")
 
+                    // Import fractal parameters from JSON file
                     Button(action: {
                         isImporting = true
                     }) {
                         Image(systemName: "arrow.up.right.square").font(.title)
-                    }
+                    }.help("Import fractal parameters from JSON file")
                 }
                 .fileExporter(
-                    isPresented: $isExporting,
-                    document: exportDocument,
-                    contentType: .json,
-                    defaultFilename: "fractal"
+                    isPresented: $isExporting, document: exportDocument, contentType: .json, defaultFilename: "fractal"
                 ) { result in
                     if case .failure(let error) = result { present(error) }
                 }
                 .fileImporter(
-                    isPresented: $isImporting,
-                    allowedContentTypes: [.json]
+                    isPresented: $isImporting, allowedContentTypes: [.json]
                 ) { result in
                     switch result {
                     case .success(let url):

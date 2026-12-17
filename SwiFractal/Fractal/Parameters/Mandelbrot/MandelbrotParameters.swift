@@ -18,9 +18,13 @@ import SwiftMPx
 ///
 nonisolated struct MandelbrotParameters<RT: PreciseFloatingPoint> : FractalData {
     
+    /// Return default dimensions
+    static var defaultDimensions: FractalDimensions<RT> {
+        FractalDimensions<RT>(cornerX: -2.25, cornerY: -1.5, sizeX: 3.0, sizeY: 3.0)
+    }
+    
     /// Return default parameters
     static var defaultData: MandelbrotParameters<RT> {
-        let defaultDimensions = FractalDimensions<RT>(cornerX: -2.25, cornerY: -1.5, sizeX: 3.0, sizeY: 3.0)
         return MandelbrotParameters<RT>(dimensions: defaultDimensions)
     }
     

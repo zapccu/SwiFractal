@@ -26,7 +26,7 @@ final class Julia<RT: PreciseFloatingPoint> : FractalProtocol {
     
     /// Default dimensions of Julia set
     static var defaultDimensions: FractalDimensions<Double> {
-        FractalDimensions<Double>(cornerX: -1.5, cornerY: -1.5, sizeX: 3.0, sizeY: 3.0)
+        JuliaParameters<RT>.defaultDimensions.toDouble()
     }
     
     var fractalType: String { "Julia" }

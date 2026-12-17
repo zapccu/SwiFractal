@@ -26,7 +26,7 @@ final class Mandelbrot<RT: PreciseFloatingPoint> : FractalProtocol {
     
     /// Return default dimensions of Mandelbrot set
     static var defaultDimensions: FractalDimensions<Double> {
-        FractalDimensions<Double>(cornerX: -2.25, cornerY: -1.5, sizeX: 3.0, sizeY: 3.0)
+        return MandelbrotParameters<RT>.defaultDimensions.toDouble()
     }
     
     /// Return fractal type as String

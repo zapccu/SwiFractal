@@ -350,6 +350,18 @@ class FractalController {
                         self.applyNewParameters()
                     }
                 }
+                else if self.selection.pointSelected {
+                    let (juliaPointX, juliaPointY) = self.dimensions.mapPoint(self.selection.selectedPoint, resolution: self.resolution)
+                    let juliaParameters = JuliaParameters(cPointX: juliaPointX, cPointY: juliaPointY)
+                    switch self.kind {
+                    case .mandelbrotDP:
+                        self.setFractal(kind: .juliaDP(Julia(juliaParameters: juliaParameters.toDouble())))
+                    case .mandelbrotAP:
+                        self.setFractal(kind: .juliaAP(Julia(juliaParameters: juliaParameters)))
+                    default:
+                        break
+                    }
+                }
             }
     }
 
