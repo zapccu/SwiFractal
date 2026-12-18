@@ -137,6 +137,32 @@ class FractalController {
     /// Pending or running redraw, see requestRedraw()
     @ObservationIgnored var redrawTask: Task<Void, Never>?
     
+    /// Calculation method selected in the control view
+    var calculationMethod: CalculationMethod = .automatic
+    
+    /// Running calculation started by startDrawing()
+    @ObservationIgnored var calculationTask: Task<Void, Never>?
+    
+    /// Julia set selection mode is active (see FractalController+JuliaSelection.swift)
+    var isJuliaSelectionMode: Bool = false
+    
+    /// Preview image of the Julia set at the current mouse position
+    var juliaPreviewImage: CGImage?
+    
+    /// Julia point of the preview image as formatted string
+    var juliaPreviewPoint: String = ""
+    
+    /// Pending or running preview calculation
+    @ObservationIgnored var juliaPreviewTask: Task<Void, Never>?
+    
+    /// Return true if the current fractal is a Mandelbrot set
+    var isMandelbrot: Bool {
+        switch kind {
+        case .mandelbrotDP, .mandelbrotAP: return true
+        case .juliaDP, .juliaAP: return false
+        }
+    }
+    
     /// Return true if dimensions changed
     var dimensionsChanged: Bool {
         dimensions != initialDimensions
@@ -203,6 +229,11 @@ class FractalController {
     ///   - fit: Aspect ratio mode. Default = .ignoreAspectRatio
     func setFractal(kind: FractalKind, fit: AspectRatioMode = .ignoreAspectRatio) {
         self.kind = kind
+        
+        // Julia set selection is only possible for Mandelbrot sets
+        if !isMandelbrot {
+            exitJuliaSelectionMode()
+        }
 
         switch kind {
         case .mandelbrotDP(let f):
@@ -339,10 +370,16 @@ class FractalController {
     func handleSelection() -> some Gesture {
         return DragGesture(minimumDistance: 0)
             .onChanged { event in
+                // In Julia set selection mode the mouse selects a point, no area
+                guard !self.isJuliaSelectionMode else { return }
                 self.selection.onChanged(event)
                 self.info.selectedArea = self.selection.areaString
             }
             .onEnded{ event in
+                if self.isJuliaSelectionMode {
+                    self.selectJuliaSet(at: self.flipped(event.location))
+                    return
+                }
                 self.selection.onEnded(event)
                 if self.selection.areaSelected {
                     ToastCenter.shared.show("Area selected", systemImage: "checkmark.circle.fill", actionTitle: "Apply zoom") {
@@ -351,24 +388,58 @@ class FractalController {
                     }
                 }
                 else if self.selection.pointSelected {
-                    if self.fractal.fractalType == "Mandelbrot" && self.settings.instantJulia {
+                    if self.isMandelbrot && self.settings.instantJulia {
                         ToastCenter.shared.show("Point selected", systemImage: "checkmark.circle.fill",
                                                 actionTitle: "Apply Julia Set") {
-                            let (juliaPointX, juliaPointY) = self.dimensions.mapPoint(self.selection.selectedPoint,
-                                                                                      resolution: self.resolution)
-                            let juliaParameters = JuliaParameters(cPointX: juliaPointX, cPointY: juliaPointY)
-                            switch self.kind {
-                            case .mandelbrotDP:
-                                self.setFractal(kind: .juliaDP(Julia(juliaParameters: juliaParameters.toDouble())))
-                            case .mandelbrotAP:
-                                self.setFractal(kind: .juliaAP(Julia(juliaParameters: juliaParameters)))
-                            default:
-                                break
-                            }
+                            self.applyJuliaSet(at: self.selection.selectedPoint)
                         }
                     }
                 }
             }
+    }
+
+    /// Calculate and draw the current fractal in a background task.
+    /// On error or cancellation the current image is kept.
+    /// - Parameter method: Calculation method. Default = method selected in the control view
+    func startDrawing(method: CalculationMethod? = nil) {
+        guard !isCalculating else { return }
+        let method = method ?? calculationMethod
+        
+        info.currentAction = "Drawing ..."
+
+        calculationTask = Task {
+            // Render fractal
+            beginCalculation()
+            let completed = await calculate(method: method)
+            if completed && showsProgress {
+                // Release the main thread for one frame, so that 100 % is drawn
+                // before drawResultSet blocks it again
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            endCalculation()
+            
+            // Draw only a new result. On error or cancellation the current image is kept.
+            if completed {
+                await drawResultSet()
+            }
+            showsProgress = false
+
+            let methodInfo = method == .automatic ? "Method: automatic (\(lastMethod.rawValue)) " : ""
+            info.setState(currentAction: calcInfo.getMessage(),
+                statusMessage: completed
+                    ? "Calculation time: \(fmtCalculationTime) " +
+                      "Rendering time: \(fmtDrawingTime) " + methodInfo
+                    : methodInfo
+            )
+        }
+
+        selection.reset()
+    }
+    
+    /// Cancel a running calculation
+    func stopDrawing() {
+        calculationTask?.cancel()
+        calculationTask = nil
     }
 
     /// Start of calculation. Initialize timer
@@ -554,32 +625,51 @@ class FractalController {
         guard let result = self.result, let histogram = self.histogram else { return }
         
         // Measure drawing time
-        let time1: ContinuousClock.Instant = .now
+        let time1: ContinuousClock.Instant = clock.now
         
-        let size = ISize(width: Int(resolution.width) * dimensions.oversampling, height: Int(resolution.height) * dimensions.oversampling)
-        let limits = fractal.getLimits()
-        let lightning = Lightning(fractal.getLightningParameters())
-        
-        // Create a color mapper
-        let mapper = ColorMapper(colorParameters: colorParameters, limits: limits, histogram: histogram, lightning: lightning,
-                                 oversampling: dimensions.oversampling)
-        
-        // Map results to colors in parallel, outside the main actor
-        guard let pixels = await Self.mapColors(result: result, mapper: mapper) else {
+        guard let newImage = await Self.renderImage(result: result, histogram: histogram,
+                                                    colorParameters: colorParameters,
+                                                    limits: fractal.getLimits(),
+                                                    lightningParameters: fractal.getLightningParameters(),
+                                                    frameSize: resolution,
+                                                    oversampling: dimensions.oversampling) else {
             // Cancelled by a newer redraw request
             return
         }
         
+        image = newImage
+        drawingTime = clock.now - time1
+    }
+    
+    /// Map calculation results to colors and create an image
+    /// - Parameters:
+    ///   - result: Calculation results
+    ///   - histogram: Histogram of the results
+    ///   - colorParameters: Color parameters
+    ///   - limits: Fractal limits
+    ///   - lightningParameters: Lightning parameters
+    ///   - frameSize: Image size without oversampling
+    ///   - oversampling: Oversampling factor of the results
+    /// - Returns: Image or nil if cancelled
+    static func renderImage(result: ResultMatrix, histogram: Histogram, colorParameters: FractalColorParameters,
+                            limits: FractalLimits, lightningParameters: LightningParameters,
+                            frameSize: CGSize, oversampling: Int) async -> CGImage? {
+        let size = ISize(width: Int(frameSize.width) * oversampling, height: Int(frameSize.height) * oversampling)
+        
+        // Create a color mapper
+        let mapper = ColorMapper(colorParameters: colorParameters, limits: limits, histogram: histogram,
+                                 lightning: Lightning(lightningParameters), oversampling: oversampling)
+        
+        // Map results to colors in parallel, outside the main actor
+        guard let pixels = await mapColors(result: result, mapper: mapper) else {
+            return nil
+        }
+        
         // Create a graphics device and copy the pixels. The image is initialized with black color.
-        let graphics = ImageGraphics(frameSize: resolution, size: size, flip: true)
+        let graphics = ImageGraphics(frameSize: frameSize, size: size, flip: true)
 
-        image = graphics.beginDraw {
+        return graphics.beginDraw {
             graphics.copyPixels(from: pixels.pointer, width: pixels.width, height: pixels.height)
-            
-            // Measure drawing time
-            let time2: ContinuousClock.Instant = clock.now
-            drawingTime = time2 - time1
-            
             return graphics.cgImage
         }
     }

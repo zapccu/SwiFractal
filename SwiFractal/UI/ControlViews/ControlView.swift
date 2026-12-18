@@ -14,7 +14,6 @@ struct ControlView: View {
     let controller: FractalController
 
     @State var linkResolution: Bool = true
-    @State var method: CalculationMethod = .automatic
 
     /// Binding for FractalController
     var bController: Bindable<FractalController> {
@@ -52,7 +51,7 @@ struct ControlView: View {
     var body: some View {
         VStack(alignment: .leading) {
             // Buttons (non scrollable)
-            ControlButtonView(controller: controller, method: method)
+            ControlButtonView(controller: controller)
             
             // Parameters (scrollable)
             ScrollView([.vertical]) {
@@ -75,7 +74,7 @@ struct ControlView: View {
                         }
                         GridRow {
                             Text("Method")
-                            CasePicker(selection: $method, width: 150)
+                            CasePicker(selection: bController.calculationMethod, width: 150)
                         }
                     }.padding(.horizontal, 5)
                 }.padding([.top, .leading], 10)

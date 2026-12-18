@@ -20,6 +20,12 @@ until |Z| exceeds the bailout radius (default 1e10) or the maximum number of ite
 
 The Julia point is set in the group **Juliaset point** (real and imaginary part). Every point C of the Mandelbrot set produces a connected Julia set, points outside produce a Cantor dust. Interesting Julia points are near the boundary of the Mandelbrot set.
 
+### Selecting a Julia set from the Mandelbrot set
+
+While a Mandelbrot set is shown, press the **J** button in the group *Actions* (or the key **J**) to enter the Julia set selection mode. While the mouse is moved over the Mandelbrot set, a preview of the Julia set at the mouse position is shown in the top right corner of the drawing view. A click replaces the Mandelbrot set by this Julia set, calculates it and leaves the selection mode. Pressing **J** again leaves the mode without changing the fractal.
+
+The Julia set takes over the limits, color and lightning parameters of the Mandelbrot set. The preview is always calculated in Double precision with at most 1000 iterations.
+
 ### Results of the iteration
 
 For each pixel the iteration delivers:
