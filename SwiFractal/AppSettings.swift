@@ -10,7 +10,7 @@ import SwiftUI
 
 
 ///
-/// Keys for setting parameters
+/// Keys for settings parameters
 ///
 enum SettingsKeys {
     static let cpuCount = "settings.cpuCount"
@@ -19,6 +19,7 @@ enum SettingsKeys {
     static let resolutionHeight = "settings.resolution.height"
     static let useSeriesApproximation = "settings.useSeriesApproximation"
     static let backgroundColor = "settings.backgroundColor"
+    static let instantJulia = "settings.instantJulia"
 }
 
 ///
@@ -39,7 +40,10 @@ struct SettingsSnapshot: Sendable {
     let useSeriesApproximation: Bool
     
     /// The background color. Only visible for spherical projections. Default = black
-    let backgroundColor: Color = .black
+    let backgroundColor: Color
+    
+    /// Instant Julia rendering when point of Mandelbrot selected. Default = true
+    let instantJulia: Bool
     
 }
 
@@ -110,6 +114,11 @@ final class AppSettings {
     var backgroundColor: Color {
         didSet { defaults.set(backgroundColor.description, forKey: SettingsKeys.backgroundColor) }
     }
+    
+    /// Instant Julia rendering when point of Mandelbrot selected
+    var instantJulia: Bool {
+        didSet { defaults.set(instantJulia, forKey: SettingsKeys.instantJulia) }
+    }
 
     /// Initialize settings with current or default values
     init(defaults: UserDefaults = .standard) {
@@ -121,6 +130,7 @@ final class AppSettings {
         self.resolution = CGSize(width: Double(width), height: Double(height))
         self.useSeriesApproximation = defaults.object(forKey: SettingsKeys.useSeriesApproximation) as? Bool ?? false
         self.backgroundColor = defaults.object(forKey: SettingsKeys.backgroundColor) as? Color ?? .black
+        self.instantJulia = defaults.object(forKey: SettingsKeys.instantJulia) as? Bool ?? true
     }
     
     /// Return snapshot of current settings
@@ -129,7 +139,9 @@ final class AppSettings {
             cpuCount: cpuCount,
             oversubscription: oversubscription,
             resolution: resolution,
-            useSeriesApproximation: useSeriesApproximation
+            useSeriesApproximation: useSeriesApproximation,
+            backgroundColor: backgroundColor,
+            instantJulia: instantJulia
         )
     }
     

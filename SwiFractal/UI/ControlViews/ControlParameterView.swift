@@ -87,8 +87,19 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
         //
         // Julia point
         //
-        if let j = fractal as? Julia<RT> {
-            JuliaParView(fractal: j)
+        if let julia = fractal as? Julia<RT> {
+            GroupBox(label: Text("Juliaset point").foregroundStyle(.blue).font(.headline)) {
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
+                    GridRow {
+                        Text("Real")
+                        TextField("", text: Bindable(julia).FP.strCPointX)
+                    }
+                    GridRow {
+                        Text("Imag")
+                        TextField("", text: Bindable(julia).FP.strCPointY)
+                    }
+                }.padding(.horizontal, 5)
+            }.padding([.top], 10)
         }
         
         //

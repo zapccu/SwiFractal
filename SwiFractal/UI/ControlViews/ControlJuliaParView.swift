@@ -19,12 +19,18 @@ struct JuliaParView<RT: PreciseFloatingPoint>: View {
         //
         // Julia point
         //
-        GroupBox(label: Text("Juliaset point").foregroundStyle(.blue).font(.headline)) {
-            VStack(alignment: .leading) {
-                LabeledInputField("Real", Bindable(fractal).FP.strCPointX, width: 170)
-                LabeledInputField("Imag", Bindable(fractal).FP.strCPointY, width: 170)
-            }
-        }.padding([.top], 10)
+        VStack(alignment: .leading) {
+            GroupBox(label: Text("Juliaset point").foregroundStyle(.blue).font(.headline)) {
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
+                    GridRow {
+                        LabeledInputField("Real", Bindable(fractal).FP.strCPointX, width: 170)
+                    }
+                    GridRow {
+                        LabeledInputField("Imag", Bindable(fractal).FP.strCPointY, width: 170)
+                    }
+                }.padding(.horizontal, 5)
+            }.padding([.top], 10)
+        }
     }
     
 }

@@ -163,6 +163,7 @@ struct SwiFractalApp: App {
 
         Settings {
             SettingsView()
+                .padding(20)
                 .environment(settings)
         }
     }

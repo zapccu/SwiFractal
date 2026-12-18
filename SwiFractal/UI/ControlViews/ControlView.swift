@@ -50,11 +50,11 @@ struct ControlView: View {
     }
     
     var body: some View {
-        //
-        // Buttons
-        //
         VStack(alignment: .leading) {
+            // Buttons (non scrollable)
             ControlButtonView(controller: controller, method: method)
+            
+            // Parameters (scrollable)
             ScrollView([.vertical]) {
                 //
                 // Resolution

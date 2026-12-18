@@ -345,21 +345,27 @@ class FractalController {
             .onEnded{ event in
                 self.selection.onEnded(event)
                 if self.selection.areaSelected {
-                    ToastCenter.shared.show("Area selected", systemImage: "checkmark.circle.fill", actionTitle: "Apply") {
+                    ToastCenter.shared.show("Area selected", systemImage: "checkmark.circle.fill", actionTitle: "Apply zoom") {
                         self.zoomArea()
                         self.applyNewParameters()
                     }
                 }
                 else if self.selection.pointSelected {
-                    let (juliaPointX, juliaPointY) = self.dimensions.mapPoint(self.selection.selectedPoint, resolution: self.resolution)
-                    let juliaParameters = JuliaParameters(cPointX: juliaPointX, cPointY: juliaPointY)
-                    switch self.kind {
-                    case .mandelbrotDP:
-                        self.setFractal(kind: .juliaDP(Julia(juliaParameters: juliaParameters.toDouble())))
-                    case .mandelbrotAP:
-                        self.setFractal(kind: .juliaAP(Julia(juliaParameters: juliaParameters)))
-                    default:
-                        break
+                    if self.fractal.fractalType == "Mandelbrot" && self.settings.instantJulia {
+                        ToastCenter.shared.show("Point selected", systemImage: "checkmark.circle.fill",
+                                                actionTitle: "Apply Julia Set") {
+                            let (juliaPointX, juliaPointY) = self.dimensions.mapPoint(self.selection.selectedPoint,
+                                                                                      resolution: self.resolution)
+                            let juliaParameters = JuliaParameters(cPointX: juliaPointX, cPointY: juliaPointY)
+                            switch self.kind {
+                            case .mandelbrotDP:
+                                self.setFractal(kind: .juliaDP(Julia(juliaParameters: juliaParameters.toDouble())))
+                            case .mandelbrotAP:
+                                self.setFractal(kind: .juliaAP(Julia(juliaParameters: juliaParameters)))
+                            default:
+                                break
+                            }
+                        }
                     }
                 }
             }
