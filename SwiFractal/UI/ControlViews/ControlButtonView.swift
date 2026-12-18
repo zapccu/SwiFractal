@@ -14,15 +14,11 @@ import SwiftMPx
 ///
 /// - Parameters:
 ///   - controller: FractalController
-///   - method: CalculationMethod
 ///
 struct ControlButtonView: View {
     @Environment(AppSettings.self) private var settings
 
     let controller: FractalController   // Fractal controller
-    let method: CalculationMethod       // Calculation method
-    
-    @State private var calculationTask: Task<Void, Never>? = nil
     
     @State private var isExporting = false
     @State private var isImporting = false
@@ -77,35 +73,7 @@ struct ControlButtonView: View {
                     
                     // Draw fractal
                     Button(action: {
-                        controller.info.currentAction = "Drawing ..."
-
-                        calculationTask = Task {
-                            // Render fractal
-                            controller.beginCalculation()
-                            let completed = await controller.calculate(method: method)
-                            if completed && controller.showsProgress {
-                                // Main Thread einen Frame lang freigeben, damit 100 % gezeichnet wird,
-                                // bevor drawResultSet ihn wieder blockiert
-                                try? await Task.sleep(for: .milliseconds(20))
-                            }
-                            controller.endCalculation()
-                            
-                            // Draw only a new result. On error or cancellation the current image is kept.
-                            if completed {
-                                await controller.drawResultSet()
-                            }
-                            controller.showsProgress = false
-
-                            let methodInfo = method == .automatic ? "Method: automatic (\(controller.lastMethod.rawValue)) " : ""
-                            controller.info.setState(currentAction: controller.calcInfo.getMessage(),
-                                statusMessage: completed
-                                    ? "Calculation time: \(controller.fmtCalculationTime) " +
-                                      "Rendering time: \(controller.fmtDrawingTime) " + methodInfo
-                                    : methodInfo
-                            )
-                        }
-
-                        controller.selection.reset()
+                        controller.startDrawing()
                     }) {
                         Image(systemName: "scribble").font(.title)
                     }
@@ -114,13 +82,24 @@ struct ControlButtonView: View {
                     
                     // Stop calculation
                     Button(action: {
-                        calculationTask?.cancel()
-                        calculationTask = nil
+                        controller.stopDrawing()
                     }) {
                         Image(systemName: "stop.fill").font(.title)
                     }
                     .disabled(!controller.isCalculating)
                     .help("Stop drawing")
+                    
+                    // Toggle Julia set selection mode
+                    Button(action: {
+                        controller.toggleJuliaSelectionMode()
+                    }) {
+                        Image(systemName: controller.isJuliaSelectionMode ? "j.square.fill" : "j.square").font(.title)
+                    }
+                    .keyboardShortcut("j", modifiers: [])
+                    .disabled(!controller.canToggleJuliaSelectionMode)
+                    .help(controller.isJuliaSelectionMode
+                          ? "Exit Julia set selection mode (J)"
+                          : "Select Julia set from Mandelbrot set (J)")
                 }
 
                 //

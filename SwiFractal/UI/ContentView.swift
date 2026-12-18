@@ -47,8 +47,17 @@ struct ContentView: View {
                                 .onContinuousHover { phase in
                                     controller.cursorLocation.onHover(phase: phase)
                                     controller.info.mousePosition = controller.fmtScreenLocation + " " + controller.fmtComplexLocation
+                                    if case .active = phase {
+                                        controller.updateJuliaPreview(at: controller.cursorLocation.location)
+                                    }
                                 }
                         )
+                        .overlay(alignment: .topTrailing) {
+                            // Julia set preview in Julia set selection mode
+                            if controller.isJuliaSelectionMode {
+                                JuliaPreviewView(controller: controller)
+                            }
+                        }
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                 .background(Color(CGColor(red: 0.4, green: 0.4, blue: 0.4, alpha: 1.0)))
