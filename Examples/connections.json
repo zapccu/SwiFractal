@@ -1,0 +1,81 @@
+{
+    "parameters": {
+        "limits": {
+            "orbitDeltaF": 10000,
+            "minIterationCount": 200,
+            "orbitLength": 20,
+            "iterations": 500,
+            "newtonTolerance": 1e-24,
+            "orbitDelta1": 0.0001,
+            "bailout": 10000000000,
+            "orbitDelta3": 1e-10
+        },
+        "lightParameters": {
+            "angle": 45,
+            "diffuse": 0.5,
+            "opacity": 0.75,
+            "ambient": 0.2,
+            "ev": 0,
+            "blendingMode": "multiply",
+            "gamma": 1,
+            "elevation": 45,
+            "specular": 0.5,
+            "shininess": 20
+        },
+        "colorParameters": {
+            "steps": 0,
+            "paletteMode": "interpolated",
+            "colorizeInside": "defaultColor",
+            "stripes": 1,
+            "colorizeMode": "stripes",
+            "scale": 1,
+            "stripeSig": 0.9,
+            "colorizeOutside": "blinnPhong",
+            "coloringName": "Sine-11_02_92-1024 copy",
+            "coloring": {
+                "sine": {
+                    "sineColorTable": {
+                        "filamentColor": {
+                            "alpha": 1,
+                            "red": 0.8,
+                            "blue": 1,
+                            "green": 0.9
+                        },
+                        "name": "Sine-11_02_92-1024 copy",
+                        "fixedSize": true,
+                        "thetas": [
+                            0.11,
+                            0.19,
+                            0.92
+                        ],
+                        "numberOfColors": 1024,
+                        "defColor": {
+                            "alpha": 1,
+                            "red": 0,
+                            "blue": 0,
+                            "green": 0
+                        }
+                    }
+                }
+            },
+            "ncycle": 12,
+            "offset": 0,
+            "compression": 2
+        },
+        "name": "MandelbrotSet",
+        "dimensions": {
+            "cornerX": -1.621324997285281,
+            "cornerY": 0.0060959991977560645,
+            "precision": {
+                "isDbl": true,
+                "bits": 53
+            },
+            "sizeX": 0.0012854540372714029,
+            "sizeY": 0.0012854540372714029,
+            "oversampling": 1
+        }
+    },
+    "precision": "double",
+    "dataType": "MandelbrotParameters<Double>",
+    "fractalType": "Mandelbrot"
+}

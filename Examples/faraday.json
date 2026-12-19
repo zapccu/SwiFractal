@@ -1,0 +1,81 @@
+{
+    "fractalType": "Mandelbrot",
+    "precision": "double",
+    "dataType": "MandelbrotParameters<Double>",
+    "parameters": {
+        "lightParameters": {
+            "gamma": 1,
+            "diffuse": 0.5,
+            "opacity": 0.75,
+            "elevation": 45,
+            "ambient": 0.2,
+            "ev": 0,
+            "blendingMode": "multiply",
+            "specular": 0.5,
+            "shininess": 20,
+            "angle": 45
+        },
+        "colorParameters": {
+            "paletteMode": "linear",
+            "stripes": 1,
+            "scale": 1,
+            "ncycle": 12,
+            "colorizeInside": "defaultColor",
+            "coloringName": "Sine-85_0_15-1024",
+            "stripeSig": 0.9,
+            "coloring": {
+                "sine": {
+                    "sineColorTable": {
+                        "fixedSize": true,
+                        "defColor": {
+                            "red": 0,
+                            "green": 0,
+                            "blue": 0,
+                            "alpha": 1
+                        },
+                        "thetas": [
+                            0.85,
+                            0,
+                            0.15
+                        ],
+                        "name": "Sine-85_0_15-1024",
+                        "numberOfColors": 1024,
+                        "filamentColor": {
+                            "red": 0.8,
+                            "green": 0.9,
+                            "blue": 1,
+                            "alpha": 1
+                        }
+                    }
+                }
+            },
+            "steps": 0,
+            "compression": 2,
+            "colorizeOutside": "blinnPhong",
+            "colorizeMode": "stripes",
+            "offset": 0
+        },
+        "dimensions": {
+            "precision": {
+                "isDbl": true,
+                "bits": 53
+            },
+            "sizeY": 0.0022713427841051527,
+            "cornerX": -1.4779282574256982,
+            "sizeX": 0.0022713427841051527,
+            "cornerY": 0.004210410048248216,
+            "oversampling": 2
+        },
+        "name": "Faraday",
+        "limits": {
+            "orbitDeltaF": 10000,
+            "bailout": 10000000000,
+            "orbitDelta3": 1e-10,
+            "iterations": 700,
+            "minIterationCount": 200,
+            "newtonTolerance": 1e-24,
+            "orbitDelta1": 0.0001,
+            "orbitLength": 20
+        }
+    }
+}

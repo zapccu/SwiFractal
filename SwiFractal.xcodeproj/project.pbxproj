@@ -26,6 +26,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4367737230D71C3100F93999 /* Examples */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Examples;
+			sourceTree = "<group>";
+		};
 		43828CA62CE7CD3A00B8099C /* SwiFractal */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SwiFractal;
@@ -65,6 +70,7 @@
 		43828C9B2CE7CD3A00B8099C = {
 			isa = PBXGroup;
 			children = (
+				4367737230D71C3100F93999 /* Examples */,
 				4360883930D0318F00F9FF2B /* docs */,
 				438081A230AC47B40076CF51 /* README.md */,
 				43828CA52CE7CD3A00B8099C /* Products */,
@@ -96,6 +102,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				4367737230D71C3100F93999 /* Examples */,
 				43828CA62CE7CD3A00B8099C /* SwiFractal */,
 			);
 			name = SwiFractal;
