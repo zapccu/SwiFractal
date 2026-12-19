@@ -134,6 +134,15 @@ extension FractalProtocol {
     /// Return color table
     func getColoring() -> EnumColoring { FP.colorParameters.coloring }
     
+    /// Set coloring and coloring name
+    /// - Parameters:
+    ///   - coloring: Coloring
+    ///   - name: Name of coloring
+    func setColoring(_ coloring: EnumColoring, name: String) {
+        FP.colorParameters.coloring = coloring
+        FP.colorParameters.coloringName = name
+    }
+    
     /// Return fractal limits
     func getLimits() -> FractalLimits { FP.limits }
     

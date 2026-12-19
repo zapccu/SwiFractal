@@ -33,6 +33,11 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
     @State private var isColorChangingExpanded = false
     
     @State private var autoIterations: Bool = false
+    
+    /// Library of all colorings
+    private let library = ColoringLibrary.shared
+    
+    @Environment(\.openWindow) private var openWindow
     //@State private var coloringName: String = FractalAppData.defaultColoring
 
     var body: some View {
@@ -108,32 +113,43 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
         GroupBox(label: Text("Coloring").foregroundStyle(.blue).font(.headline)) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                 GridRow {
-                    Picker(selection: bFractal.coloringName, label: Text("")) {
-                        ForEach(FractalAppData.coloringNames, id: \.self) { key in
-                            if let coloring = FractalAppData.coloring(named: key) {
-                                ColoringView(
-                                    coloring: coloring,
-                                    size: CGSize(width: 100, height: 20),
-                                    label: FractalAppData.isPresetColoring(key) ? "Preset: \(key)" : key
-                                )
-                                .tag(key)
+                    HStack {
+                        Picker(selection: bFractal.coloringName, label: Text("")) {
+                            if let presetName = library.presetColoringName {
+                                Section("Preset") { coloringItem(presetName, label: "Preset: \(presetName)") }
+                            }
+                            if !library.userColoringNames.isEmpty {
+                                Section("My colorings") {
+                                    ForEach(library.userColoringNames, id: \.self) { coloringItem($0) }
+                                }
+                            }
+                            Section("Predefined") {
+                                ForEach(library.builtInColoringNames, id: \.self) { coloringItem($0) }
+                            }
+                        }.onAppear {
+                            // Make the coloring of the current fractal selectable
+                            if FractalAppData.coloring(named: fractal.coloringName) == nil {
+                                FractalAppData.addColoring(coloring: fractal.coloring, name: fractal.coloringName)
+                            }
+                        }.onChange(of: fractal.coloringName) { _, newValue in
+                            if let coloring = FractalAppData.coloring(named: newValue) {
+                                fractal.coloring = coloring
+                                controller.requestRedraw()
+                            }
+                            else {
+                                debugPrint("Coloring \(newValue) not found")
                             }
                         }
-                    }.onAppear {
-                        // Make the coloring of the current fractal selectable
-                        if FractalAppData.coloring(named: fractal.coloringName) == nil {
-                            FractalAppData.addColoring(coloring: fractal.coloring, name: fractal.coloringName)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    
+                        Button {
+                            openWindow(id: ColorEditorView.windowID)
+                        } label: {
+                            Image(systemName: "paintpalette")
                         }
-                    }.onChange(of: fractal.coloringName) { _, newValue in
-                        if let coloring = FractalAppData.coloring(named: newValue) {
-                            fractal.coloring = coloring
-                            controller.requestRedraw()
-                        }
-                        else {
-                            debugPrint("Coloring \(newValue) not found")
-                        }
+                        .buttonStyle(.borderless)
+                        .help("Open color editor")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .gridCellColumns(2)
                 }
                 GridRow {
@@ -374,4 +390,17 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
         }.padding([.top], 10)
 
     }
+    
+    /// Picker entry for a coloring
+    /// - Parameters:
+    ///   - name: Name of coloring
+    ///   - label: Label. Default = name
+    @ViewBuilder
+    private func coloringItem(_ name: String, label: String? = nil) -> some View {
+        if let coloring = library.coloring(named: name) {
+            ColoringView(coloring: coloring, size: CGSize(width: 100, height: 20), label: label ?? name)
+                .tag(name)
+        }
+    }
+
 }
