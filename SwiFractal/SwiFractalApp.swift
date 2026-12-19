@@ -100,42 +100,28 @@ class FractalAppData {
     /// The default coloring
     static let defaultColoring: String = "Grey-1024"
 
-    /// Coloring of the current preset or imported parameters, if it is not a built-in coloring.
-    /// There is only one such entry: a new preset replaces the coloring of the previous one.
-    static private(set) var presetColoring: (name: String, coloring: EnumColoring)? = nil
-    
-    /// Names of all selectable colorings: preset coloring first, then the built-in colorings sorted by name
-    static var coloringNames: [String] {
-        var names = builtInColorings.keys.sorted()
-        if let presetColoring, builtInColorings[presetColoring.name] == nil {
-            names.insert(presetColoring.name, at: 0)
-        }
-        return names
-    }
+    /// Names of all selectable colorings: preset coloring, user colorings, built-in colorings
+    static var coloringNames: [String] { ColoringLibrary.shared.allNames }
     
     /// Return coloring by name
     /// - Parameter name: Name of coloring
-    /// - Returns: Built-in coloring, preset coloring or nil
+    /// - Returns: Built-in, user or preset coloring or nil
     static func coloring(named name: String) -> EnumColoring? {
-        if let coloring = builtInColorings[name] { return coloring }
-        if let presetColoring, presetColoring.name == name { return presetColoring.coloring }
-        return nil
+        ColoringLibrary.shared.coloring(named: name)
     }
     
     /// Return true if the coloring is the preset coloring
     static func isPresetColoring(_ name: String) -> Bool {
-        builtInColorings[name] == nil && presetColoring?.name == name
+        ColoringLibrary.shared.source(of: name) == .preset
     }
     
     /// Set the coloring of a preset or of imported parameters.
-    /// Built-in colorings are not changed. Any other coloring replaces the previous preset coloring.
+    /// Built-in and user colorings are not changed. Any other coloring replaces the previous preset coloring.
     /// - Parameters:
     ///   - coloring: Coloring object
     ///   - name: Name of coloring. Default = name of coloring object
     static func addColoring(coloring: EnumColoring, name: String = "") {
-        let name = name.isEmpty ? coloring.coloringType.name : name
-        guard builtInColorings[name] == nil else { return }
-        presetColoring = (name, coloring)
+        ColoringLibrary.shared.setPresetColoring(coloring, name: name)
     }
     
 }
@@ -160,6 +146,18 @@ struct SwiFractalApp: App {
                 .toastHost()
         }
         .windowResizability(.contentSize)
+
+        // Color editor window
+        Window("Color Editor", id: ColorEditorView.windowID) {
+            ColorEditorView()
+        }
+        .defaultSize(width: 760, height: 640)
+        .commands {
+            CommandMenu("Colors") {
+                OpenColorEditorButton()
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+            }
+        }
 
         Settings {
             SettingsView()

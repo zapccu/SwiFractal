@@ -49,6 +49,13 @@ import SwiftUI
 ///    if undo { undoDelete() }
 /// }
 /// ```
+/// Result of a toast with two buttons
+enum ToastChoice: Sendable {
+    case primary        // Primary (first) button pressed
+    case secondary      // Secondary (second) button pressed
+    case dismissed      // Timeout, closed or replaced by another toast
+}
+
 @MainActor @Observable
 final class ToastCenter {
     static let shared = ToastCenter()
@@ -58,13 +65,14 @@ final class ToastCenter {
         let message: String
         let systemImage: String?
         let actionTitle: String?
+        var secondaryActionTitle: String? = nil
     }
 
     private(set) var current: Toast?
     private var dismissTask: Task<Void, Never>?
     
-    /// Completion action. true = pressed, false = Timeout/ersetzt/geschlossen
-    private var completion: ((Bool) -> Void)?
+    /// Completion action. Called with the pressed button or *.dismissed* (timeout, replaced, closed)
+    private var completion: ((ToastChoice) -> Void)?
 
     /// Show toast message and optionally a button.
     /// `onAction` will be executed if the button is pressed wihin duration.
@@ -77,8 +85,8 @@ final class ToastCenter {
     func show(_ message: String, systemImage: String? = nil, duration: Duration = .seconds(2.5),
               actionTitle: String? = nil, onAction: (() -> Void)? = nil)
     {
-        present(message, systemImage: systemImage, duration: duration, actionTitle: actionTitle) { pressed in
-            if pressed { onAction?() }
+        present(message, systemImage: systemImage, duration: duration, actionTitle: actionTitle) { choice in
+            if choice == .primary { onAction?() }
         }
     }
 
@@ -94,8 +102,29 @@ final class ToastCenter {
                      actionTitle: String) async -> Bool {
         await withCheckedContinuation { continuation in
             present(message, systemImage: systemImage, duration: duration,
-                    actionTitle: actionTitle) { pressed in
-                continuation.resume(returning: pressed)
+                    actionTitle: actionTitle) { choice in
+                continuation.resume(returning: choice == .primary)
+            }
+        }
+    }
+    
+    /// Show a toast with two buttons and wait for the choice
+    /// - Parameters:
+    ///   - message: The toast message
+    ///   - systemImage: System image. Default = nil (no image)
+    ///   - duration: Duration of toast. Default = 8 seconds
+    ///   - primaryTitle: Title of the first button
+    ///   - secondaryTitle: Title of the second button
+    /// - Returns: Pressed button or *.dismissed* on timeout, closing or if another toast replaced this one
+    func showAndChoose(_ message: String,
+                       systemImage: String? = nil,
+                       duration: Duration = .seconds(8),
+                       primaryTitle: String,
+                       secondaryTitle: String) async -> ToastChoice {
+        await withCheckedContinuation { continuation in
+            present(message, systemImage: systemImage, duration: duration,
+                    actionTitle: primaryTitle, secondaryActionTitle: secondaryTitle) { choice in
+                continuation.resume(returning: choice)
             }
         }
     }
@@ -106,11 +135,13 @@ final class ToastCenter {
                          systemImage: String?,
                          duration: Duration,
                          actionTitle: String?,
-                         completion: @escaping (Bool) -> Void) {
+                         secondaryActionTitle: String? = nil,
+                         completion: @escaping (ToastChoice) -> Void) {
         // Vorherigen Toast abschließen (Ergebnis: nicht gedrückt)
-        resolve(pressed: false)
+        resolve(.dismissed)
 
-        let toast = Toast(message: message, systemImage: systemImage, actionTitle: actionTitle)
+        let toast = Toast(message: message, systemImage: systemImage, actionTitle: actionTitle,
+                          secondaryActionTitle: secondaryActionTitle)
         self.completion = completion
         withAnimation(.spring(duration: 0.35)) {
             current = toast
@@ -127,23 +158,23 @@ final class ToastCenter {
     }
 
     /// Ruft die Completion genau einmal auf und stoppt den Timer.
-    private func resolve(pressed: Bool) {
+    private func resolve(_ choice: ToastChoice) {
         dismissTask?.cancel()
         dismissTask = nil
         let c = completion
         completion = nil
-        c?(pressed)
+        c?(choice)
     }
 
-    fileprivate func actionPressed(_ id: UUID) {
+    fileprivate func actionPressed(_ id: UUID, choice: ToastChoice = .primary) {
         guard current?.id == id else { return }
-        resolve(pressed: true)
+        resolve(choice)
         hide()
     }
 
     func dismiss(_ id: UUID? = nil) {
         if let id, current?.id != id { return }
-        resolve(pressed: false)
+        resolve(.dismissed)
         hide()
     }
 
@@ -158,7 +189,7 @@ final class ToastCenter {
 
 private struct ToastView: View {
     let toast: ToastCenter.Toast
-    let onAction: () -> Void
+    let onAction: (ToastChoice) -> Void
 
     var body: some View {
         HStack(spacing: 16) {
@@ -169,12 +200,21 @@ private struct ToastView: View {
                 .multilineTextAlignment(.center)
 
             if let title = toast.actionTitle {
-                Button(action: onAction) {
+                Button { onAction(.primary) } label: {
                     Text(title)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
                         .background(Color.accentColor, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            if let title = toast.secondaryActionTitle {
+                Button { onAction(.secondary) } label: {
+                    Text(title)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(.quaternary, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -203,8 +243,8 @@ private struct ToastHost: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .center) {
             if let toast = center.current {
-                ToastView(toast: toast) {
-                    center.actionPressed(toast.id)
+                ToastView(toast: toast) { choice in
+                    center.actionPressed(toast.id, choice: choice)
                 }
                 .id(toast.id)
                 .transition(.scale(scale: 0.85).combined(with: .opacity))

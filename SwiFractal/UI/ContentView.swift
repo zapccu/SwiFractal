@@ -19,6 +19,9 @@ struct ContentView: View {
     /// The fractal controller object
     @State private var controller: FractalController
     
+    /// Library of all colorings
+    private let library = ColoringLibrary.shared
+    
     // Adjust either complex or image resolution to match aspect ratio
    // @State private var fit: AspectRatioMode = .fitToFractalSize
     
@@ -70,6 +73,16 @@ struct ContentView: View {
             
             ControlView(controller: controller)
                 .frame(width: FractalAppData.controlViewWidth)
+        }
+        // Show the coloring edited in the color editor on the current fractal
+        .onChange(of: library.liveRevision) { _, _ in
+            if let live = library.liveColoring {
+                controller.applyColoring(live.coloring, name: live.name)
+            }
+        }
+        // Tell the color editor which coloring the current fractal uses
+        .onChange(of: controller.fractal.getColorParameters().coloringName, initial: true) { _, name in
+            library.activeColoringName = name
         }
     }
     

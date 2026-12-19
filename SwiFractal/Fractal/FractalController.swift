@@ -693,6 +693,16 @@ class FractalController {
         return nil
     }
     
+    /// Apply a coloring to the current fractal and redraw the image with the existing results
+    /// - Parameters:
+    ///   - coloring: Coloring
+    ///   - name: Name of coloring
+    func applyColoring(_ coloring: EnumColoring, name: String) {
+        guard coloring != fractal.getColoring() || name != fractal.getColorParameters().coloringName else { return }
+        fractal.setColoring(coloring, name: name)
+        requestRedraw()
+    }
+    
     /// Debounce time for redraw requests
     static let redrawDebounce: Duration = .milliseconds(30)
     
