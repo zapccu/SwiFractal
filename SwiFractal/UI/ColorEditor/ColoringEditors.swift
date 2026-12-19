@@ -210,14 +210,23 @@ struct SineEditor: View {
 struct CosineEditor: View {
     @Bindable var model: ColorEditorModel
 
-    private static let parameters: [(String, WritableKeyPath<CosineColoringParameters, SIMD3<Float>>, ClosedRange<Double>)] = [
-        ("Offset", \.offset, 0...1),
-        ("Amplitude", \.amplitude, 0...1),
-        ("Frequency", \.frequency, 0...4),
-        ("Phase", \.phase, 0...1)
-    ]
+    private struct Parameter: Identifiable {
+        let label: String
+        let keyPath: WritableKeyPath<CosineColoringParameters, SIMD3<Float>>
+        let range: ClosedRange<Double>
+        var id: String { label }
+    }
 
-    private static let channels = ["R", "G", "B"]
+    private var parameters: [Parameter] {
+        [
+            Parameter(label: "Offset", keyPath: \.offset, range: 0...1),
+            Parameter(label: "Amplitude", keyPath: \.amplitude, range: 0...1),
+            Parameter(label: "Frequency", keyPath: \.frequency, range: 0...4),
+            Parameter(label: "Phase", keyPath: \.phase, range: 0...1)
+        ]
+    }
+
+    private let channels = ["R", "G", "B"]
 
     var body: some View {
         if case .cosine(let coloring)? = model.draft {
@@ -249,25 +258,39 @@ struct CosineEditor: View {
 struct LCHEditor: View {
     @Bindable var model: ColorEditorModel
 
-    private typealias Row = (String, WritableKeyPath<LCHParameters, Double>, ClosedRange<Double>, String)
+    private struct Row: Identifiable {
+        let label: String
+        let keyPath: WritableKeyPath<LCHParameters, Double>
+        let range: ClosedRange<Double>
+        let format: String
+        var id: String { label }
+    }
 
-    private static let groups: [(String, [Row])] = [
-        ("Lightness", [
-            ("Minimum", \.lumMin, 0...100, "%.1f"),
-            ("Range", \.lumRange, 0...100, "%.1f"),
-            ("Exponent", \.lumExponent, 0.5...3, "%.2f")
-        ]),
-        ("Saturation (chroma)", [
-            ("Base", \.satBase, 0...130, "%.1f"),
-            ("Range", \.satRange, 0...120, "%.1f"),
-            ("Exponent", \.satExponent, 0.5...3, "%.2f")
-        ]),
-        ("Hue", [
-            ("Start", \.hueStart, 0...360, "%.0f°"),
-            ("Range", \.hueRange, -720...720, "%.0f°"),
-            ("Exponent", \.hueExponent, 0.5...3, "%.2f")
-        ])
-    ]
+    private struct RowGroup: Identifiable {
+        let title: String
+        let rows: [Row]
+        var id: String { title }
+    }
+
+    private var groups: [RowGroup] {
+        [
+            RowGroup(title: "Lightness", rows: [
+                Row(label: "Minimum", keyPath: \.lumMin, range: 0...100, format: "%.1f"),
+                Row(label: "Range", keyPath: \.lumRange, range: 0...100, format: "%.1f"),
+                Row(label: "Exponent", keyPath: \.lumExponent, range: 0.5...3, format: "%.2f")
+            ]),
+            RowGroup(title: "Saturation (chroma)", rows: [
+                Row(label: "Base", keyPath: \.satBase, range: 0...130, format: "%.1f"),
+                Row(label: "Range", keyPath: \.satRange, range: 0...120, format: "%.1f"),
+                Row(label: "Exponent", keyPath: \.satExponent, range: 0.5...3, format: "%.2f")
+            ]),
+            RowGroup(title: "Hue", rows: [
+                Row(label: "Start", keyPath: \.hueStart, range: 0...360, format: "%.0f°"),
+                Row(label: "Range", keyPath: \.hueRange, range: -720...720, format: "%.0f°"),
+                Row(label: "Exponent", keyPath: \.hueExponent, range: 0.5...3, format: "%.2f")
+            ])
+        ]
+    }
 
     var body: some View {
         if case .lch(let table)? = model.draft {
