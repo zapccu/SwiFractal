@@ -66,6 +66,7 @@ struct ColorEditorView: View {
         .navigationSubtitle(model.hasChanges && model.isEditable ? "Edited" : "")
         .toolbar { toolbarContent }
         .onAppear { model.selectInitialColoring() }
+        .onDisappear { model.editorClosed() }
 
         // Unsaved changes when selecting another coloring
         .confirmationDialog(
@@ -380,8 +381,9 @@ struct ColoringDetailView: View {
     /// Show on fractal, revert, save
     private var bottomBar: some View {
         HStack {
-            Toggle("Show on fractal", isOn: $model.showOnFractal)
-                .help("Show the edited coloring on the current fractal")
+            Toggle("Update current fractal", isOn: $model.showOnFractal)
+                .toggleStyle(.checkbox)
+                .help("Apply the edited coloring to the current fractal while editing")
             if let status = model.statusMessage {
                 Text(status).font(.caption).foregroundStyle(.secondary)
                     .task(id: status) {

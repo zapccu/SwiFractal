@@ -223,6 +223,37 @@ final class ColorEditorModel {
         }
     }
 
+    /// Called when the editor window has been closed. Asks with a toast in the main window, whether
+    /// unsaved changes are saved or discarded. Without a choice the draft is kept and shown again,
+    /// when the editor is opened the next time.
+    func editorClosed() {
+        guard isEditable && hasChanges else { return }
+        let name = draftName.isEmpty ? "Unnamed coloring" : draftName
+        Task {
+            let choice = await ToastCenter.shared.showAndChoose(
+                "Unsaved changes to \"\(name)\"", systemImage: "paintpalette",
+                primaryTitle: "Save", secondaryTitle: "Discard")
+            switch choice {
+            case .primary:
+                let problem = nameProblem
+                if canSave { save() }
+                if !hasChanges {
+                    ToastCenter.shared.show("Saved \"\(draftName)\"", systemImage: "checkmark.circle.fill")
+                }
+                else {
+                    let reason = problem ?? errorMessage ?? "unknown error"
+                    errorMessage = nil
+                    ToastCenter.shared.show("Not saved: \(reason) Open the color editor to fix it.",
+                                            systemImage: "exclamationmark.triangle", duration: .seconds(5))
+                }
+            case .secondary:
+                revert()
+            case .dismissed:
+                break
+            }
+        }
+    }
+    
     /// Show the draft on the current fractal
     private func pushLiveColoring() {
         guard showOnFractal, let draft else { return }

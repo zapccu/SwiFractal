@@ -51,8 +51,11 @@ separate window (`ColorEditorView`, state in `ColorEditorModel.shared`).
 
 - The editor works on a copy (draft). Changes are stored only by **Save** (⌘S). **Revert** restores the
   stored version, **Discard** drops a new coloring. Selecting another coloring with unsaved changes asks
-  first. The draft survives closing the window, but not quitting the app.
-- **Show on fractal**: the draft is applied to the current fractal as *live coloring* and the image is
+  first.
+- Closing the editor window with unsaved changes shows a toast in the main window with **Save** and
+  **Discard**. Without a choice (timeout), the draft is kept and shown when the editor is opened again.
+  Unsaved changes are lost when the app quits.
+- **Update current fractal** (checkbox): the draft is applied to the current fractal as *live coloring* and the image is
   redrawn from the existing results (no recalculation). `ContentView` observes
   `ColoringLibrary.liveRevision`. While the live coloring is active, `coloring(named:)` returns it.
 - Predefined and preset colorings are read only. **Clone** creates an editable copy, **New** creates a
