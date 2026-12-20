@@ -1,4 +1,4 @@
-# Color editor (issue #57)
+# Color editor ( #
 
 ## Storage
 

@@ -31,7 +31,7 @@
             "scale": 1,
             "stripeSig": 0.9,
             "colorizeOutside": "blinnPhong",
-            "coloringName": "Sine-11_02_92-1024 copy",
+            "coloringName": "Sine-11_19_92-1024",
             "coloring": {
                 "sine": {
                     "sineColorTable": {
@@ -41,7 +41,7 @@
                             "blue": 1,
                             "green": 0.9
                         },
-                        "name": "Sine-11_02_92-1024 copy",
+                        "name": "Sine-11_19_92-1024",
                         "fixedSize": true,
                         "thetas": [
                             0.11,

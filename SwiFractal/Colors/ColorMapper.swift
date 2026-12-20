@@ -382,7 +382,6 @@ struct ColorMapper : Sendable {
         }
         
         // Draw filaments
-        // TODO: Make the filament color configurable
         if colorParameters.colorizeOutside == .filaments {
             color = RGBAColor.lerpExact(from: color, to: coloring.filamentColor, factor: Float(result.filament))
         }

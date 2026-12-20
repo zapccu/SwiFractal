@@ -29,7 +29,7 @@ struct JuliaPreviewView: View {
                 else {
                     Text("Move the mouse over\nthe Mandelbrot set")
                         .multilineTextAlignment(.center)
-                        .font(.caption)
+                        .font(.caption2)
                         .foregroundStyle(.white.opacity(0.7))
                 }
             }
