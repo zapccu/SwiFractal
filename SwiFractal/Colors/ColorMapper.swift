@@ -327,7 +327,10 @@ struct ColorMapper : Sendable {
             
             // Linear mapping based on color table or calculated colors
             if colorParameters.paletteMode == .linear {
-                color = coloring.getColor(iter: Int(result.smoothIter), maxIter: limits.iterations)
+                //color = coloring.getColor(iter: Int(result.smoothIter), maxIter: limits.iterations)
+                // Prevent color banding
+                let t = result.smoothIter / Double(limits.iterations)
+                color = coloring.getColor(t: coloring.cyclic ? t : t * 0.5)
             }
             
             // Interpolated mapping

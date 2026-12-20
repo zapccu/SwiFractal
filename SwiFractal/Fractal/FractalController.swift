@@ -387,6 +387,7 @@ class FractalController {
                         self.applyNewParameters()
                     }
                 }
+                /*
                 else if self.selection.pointSelected {
                     if self.isMandelbrot && self.settings.instantJulia {
                         ToastCenter.shared.show("Point selected", systemImage: "checkmark.circle.fill",
@@ -395,6 +396,7 @@ class FractalController {
                         }
                     }
                 }
+                 */
             }
     }
 
