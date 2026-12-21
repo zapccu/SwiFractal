@@ -104,6 +104,22 @@ protocol Coloring: FractalParameters, Sendable {
     
     /// Return color for Int iteration counter in range 0...MaxIter
     func getColor(iter: Int, maxIter: Int) -> RGBAColor
-    
+
+    /// Return color for position u in range 0...1 with exactly one pass through the palette.
+    ///
+    /// Must be a protocol requirement (not only an extension method), so that calls through
+    /// `any Coloring` dispatch to the specialized implementation of `ColorTable`.
+    func getColor(pass u: Double) -> RGBAColor
+
+}
+
+extension Coloring {
+
+    /// One pass through the palette for calculated colorings (e.g. cosine): t = 0...1 is one period
+    @inline(__always)
+    func getColor(pass u: Double) -> RGBAColor {
+        getColor(t: u)
+    }
+
 }
 

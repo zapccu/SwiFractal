@@ -170,4 +170,14 @@ extension ColorTable {
         let t = Double(iter) / Double(maxIter)
         return getColor(t: t)
     }
+
+    /// Get color for position u in range 0...1 with exactly one pass through the color table.
+    /// Non cyclic tables only use the forward half of *getColor(t:)*, which maps 0...1 to
+    /// first color → last color → first color.
+    /// - Parameter u: Position in range 0...1
+    /// - Returns: Interpolated color
+    @inline(__always)
+    func getColor(pass u: Double) -> RGBAColor {
+        getColor(t: cyclic ? u : u * 0.5)
+    }
 }

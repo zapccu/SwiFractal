@@ -35,9 +35,6 @@ struct ColorMapper : Sendable {
     /// Coloring type. Resolved once: every access to `coloringType` creates a new existential box
     let coloring: any Coloring
     
-    /// Coloring as color table or nil if coloring is not table based. Used by histogram modes
-    let colorTable: (any ColorTable)?
-    
     /// Square root of ncycle. Defines how many iterations correlate with 1 cycle.
     let sqrtncycle: Double
     
@@ -87,7 +84,6 @@ struct ColorMapper : Sendable {
         
         let coloring = colorParameters.coloring.coloringType
         self.coloring = coloring
-        self.colorTable = coloring as? (any ColorTable)
         
         self.uses3DShading = colorParameters.colorizeOutside.isAny(of: [.blinnPhong, .simple3d])
         self.usesShading = colorParameters.colorizeMode.isAny(of: [.steps, .stripes])
@@ -329,8 +325,7 @@ struct ColorMapper : Sendable {
             if colorParameters.paletteMode == .linear {
                 //color = coloring.getColor(iter: Int(result.smoothIter), maxIter: limits.iterations)
                 // Prevent color banding
-                let t = result.smoothIter / Double(limits.iterations)
-                color = coloring.getColor(t: coloring.cyclic ? t : t * 0.5)
+                color = coloring.getColor(pass: result.smoothIter / Double(limits.iterations))
             }
             
             // Interpolated mapping
@@ -354,24 +349,18 @@ struct ColorMapper : Sendable {
             
             // Histogram mapping
             else if colorParameters.paletteMode == .histogram {
-                if let colorTable {
-                    let h = histogram.normalize(result)
-                    color = colorTable[h]
-                }
+                color = coloring.getColor(pass: Double(histogram.normalize(result)))
             }
             
             // Inverse histogram mapping
             else if colorParameters.paletteMode == .inverseHistogram {
-                if let colorTable {
-                    let h = 1.0 - histogram.normalize(result)
-                    color = colorTable[h]
-                }
+                color = coloring.getColor(pass: 1.0 - Double(histogram.normalize(result)))
             }
             
             // Normalized interpolated mode
             else if colorParameters.paletteMode == .interpolatedDyn {
                 let t = huedynRange > 0 ? ((compressedIter - huedynMin) / huedynRange).clamped(to: 0...1) : 0.0
-                color = coloring.getColor(t: colorTable?.cyclic == false ? t * 0.5 : t)
+                color = coloring.getColor(pass: t)
             }
         }
         
