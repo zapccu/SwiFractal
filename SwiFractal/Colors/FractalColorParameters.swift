@@ -67,6 +67,7 @@ enum PaletteMode: Int, NamedIntEnum {
     case huedyn           = 3   // Hue red ... violet over the iteration range of the image
     case histogram        = 5   // Histogram color mapping
     case inverseHistogram = 6   // Inverse histogram coloring
+    case interpolatedDyn  = 7   // Normalized interpolated mode
     
     /// Decode case. The removed mode "cycling" (7) was never implemented and is mapped to *interpolated*
     init(from decoder: any Decoder) throws {

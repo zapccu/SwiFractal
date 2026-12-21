@@ -367,6 +367,12 @@ struct ColorMapper : Sendable {
                     color = colorTable[h]
                 }
             }
+            
+            // Normalized interpolated mode
+            else if colorParameters.paletteMode == .interpolatedDyn {
+                let t = huedynRange > 0 ? ((compressedIter - huedynMin) / huedynRange).clamped(to: 0...1) : 0.0
+                color = coloring.getColor(t: colorTable?.cyclic == false ? t * 0.5 : t)
+            }
         }
         
         // Color based on distance. Darken the color near the boundary. Filaments, 3D shading and
