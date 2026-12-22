@@ -88,6 +88,12 @@ class FractalController {
     /// Zoomed image
     var zoomedImage: CGImage?
     
+    /// Save dialog for the image export is shown
+    var isExportingImage: Bool = false
+    
+    /// Image to be exported. Set by exportImage()
+    @ObservationIgnored var exportedImage: PNGImageDocument?
+    
     /// Display image spherical
     var isSphericalDisplay: Bool = false
     
@@ -775,6 +781,14 @@ class FractalController {
             }
             pixels[rowStart + x] = currentColor
         }
+    }
+    
+    /// Open the save dialog for exporting the current image as PNG file.
+    /// The image is captured here, so a redraw while the dialog is open doesn't change the exported image.
+    func exportImage() {
+        guard let image else { return }
+        exportedImage = PNGImageDocument(image: image)
+        isExportingImage = true
     }
     
     /// Magnify area of current image
