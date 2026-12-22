@@ -20,6 +20,7 @@ SwiFractal is a macOS app for calculating and exploring Mandelbrot and Julia set
 - **Navigation:** zoom by selecting an area, undo, reset, oversampling (anti-aliasing) up to 3×3
 - **Presets** for Mandelbrot and Julia sets
 - **Import and export** of all parameters as JSON
+- **Image export** as PNG file (**File ▸ Export Image…**, ⇧⌘E)
 - **Spherical display** of the image
 
 ## Documentation

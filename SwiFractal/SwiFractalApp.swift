@@ -153,6 +153,11 @@ struct SwiFractalApp: App {
         }
         .defaultSize(width: 760, height: 640)
         .commands {
+            // File menu
+            CommandGroup(after: .importExport) {
+                ExportImageButton()
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
             CommandMenu("Colors") {
                 OpenColorEditorButton()
                     .keyboardShortcut("k", modifiers: [.command, .shift])

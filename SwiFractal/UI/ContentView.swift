@@ -70,10 +70,14 @@ struct ContentView: View {
                     .frame(height: 25)
                     .frame(maxWidth: .infinity)
             }
+            // Save dialog for the menu command "Export Image…"
+            .imageExporter(controller: controller)
             
             ControlView(controller: controller)
                 .frame(width: FractalAppData.controlViewWidth)
         }
+        // Make the controller of the focused window available for menu commands
+        .focusedSceneValue(controller)
         // Show the coloring edited in the color editor on the current fractal
         .onChange(of: library.liveRevision) { _, _ in
             if let live = library.liveColoring {
