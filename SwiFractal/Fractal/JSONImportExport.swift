@@ -76,7 +76,9 @@ extension FractalProtocol {
             precision: RT.precisionTag,
             parameters: FP.current
         )
-        let data = try JSONEncoder().encode(envelope)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(envelope)
         guard let string = String(data: data, encoding: .utf8) else {
             throw FractalIOError.encodingFailed
         }
