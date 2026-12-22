@@ -155,8 +155,9 @@ class FractalController {
     /// Preview image of the Julia set at the current mouse position
     var juliaPreviewImage: CGImage?
     
-    /// Julia point of the preview image as formatted string
-    var juliaPreviewPoint: String = ""
+    /// Julia point of the preview image (real and imaginary part) as formatted strings
+    var juliaPreviewPointX: String = ""
+    var juliaPreviewPointY: String = ""
     
     /// Pending or running preview calculation
     @ObservationIgnored var juliaPreviewTask: Task<Void, Never>?

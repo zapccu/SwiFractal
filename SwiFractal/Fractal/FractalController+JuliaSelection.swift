@@ -14,13 +14,14 @@ import SwiftMPx
 ///
 /// While a Mandelbrot set is shown, the mode is toggled with the "J" button (or key).
 /// When the mode is active, a small preview of the Julia set at the mouse position is rendered
-/// while the mouse is moved over the Mandelbrot set. A mouse click replaces the Mandelbrot set
+/// while the mouse is moved over the Mandelbrot set. The preview replaces the parameter
+/// view in the control view (issue #98). A mouse click replaces the Mandelbrot set
 /// by the Julia set at the selected point, calculates it and disables the mode.
 ///
 extension FractalController {
 
     /// Size of the Julia set preview image
-    static let juliaPreviewSize = CGSize(width: 200, height: 200)
+    static let juliaPreviewSize = CGSize(width: 250, height: 250)
 
     /// Maximum number of iterations for the preview. Keeps the preview responsive
     static let juliaPreviewMaxIterations = 1000
@@ -62,7 +63,8 @@ extension FractalController {
         juliaPreviewTask?.cancel()
         juliaPreviewTask = nil
         juliaPreviewImage = nil
-        juliaPreviewPoint = ""
+        juliaPreviewPointX = ""
+        juliaPreviewPointY = ""
         isJuliaSelectionMode = false
         info.currentAction = "Idle"
     }
@@ -140,7 +142,8 @@ extension FractalController {
         parameters.limits.iterations = min(parameters.limits.iterations, Self.juliaPreviewMaxIterations)
         parameters.dimensions.oversampling = 1
         let (cPointX, cPointY) = complexPoint(at: point)
-        let pointString = MPComplex(cPointX, cPointY).toString(digits: 5)
+        let pointX = cPointX.toString()
+        let pointY = cPointY.toString()
 
         juliaPreviewTask = Task {
             try? await Task.sleep(for: Self.juliaPreviewDebounce)
@@ -150,7 +153,8 @@ extension FractalController {
             guard !Task.isCancelled, isJuliaSelectionMode else { return }
 
             juliaPreviewImage = image
-            juliaPreviewPoint = pointString
+            juliaPreviewPointX = pointX
+            juliaPreviewPointY = pointY
         }
     }
 

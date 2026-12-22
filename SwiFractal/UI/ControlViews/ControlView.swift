@@ -79,15 +79,21 @@ struct ControlView: View {
                     }.padding(.horizontal, 5)
                 }.padding([.top, .leading], 10)
 
-                switch controller.kind {
-                case .mandelbrotDP(let f):
-                    ControlParameterView(controller: controller, fractal: f)
-                case .mandelbrotAP(let f):
-                    ControlParameterView(controller: controller, fractal: f)
-                case .juliaDP(let f):
-                    ControlParameterView(controller: controller, fractal: f)
-                case .juliaAP(let f):
-                    ControlParameterView(controller: controller, fractal: f)
+                if controller.isJuliaSelectionMode {
+                    // Julia set selection mode: the preview replaces the fractal parameters
+                    JuliaPreviewView(controller: controller)
+                }
+                else {
+                    switch controller.kind {
+                    case .mandelbrotDP(let f):
+                        ControlParameterView(controller: controller, fractal: f)
+                    case .mandelbrotAP(let f):
+                        ControlParameterView(controller: controller, fractal: f)
+                    case .juliaDP(let f):
+                        ControlParameterView(controller: controller, fractal: f)
+                    case .juliaAP(let f):
+                        ControlParameterView(controller: controller, fractal: f)
+                    }
                 }
 
             }
