@@ -31,6 +31,8 @@ The control panel on the right side of the window contains all parameters of the
 
 | Parameter | Description |
 |---|---|
+| Width, height | Image size in pixels (100 … 8192). Use the stepper or enter a value and press Return. *Link width and height* keeps the aspect ratio |
+| Spherical | Displays the image projected onto a sphere |
 | Width, height | Image size in pixels (100 … 4096). *Link width and height* keeps the aspect ratio |
 | Spherical | Displays the image projected onto a sphere. **File ▸ Export Image…** then exports the sphere on the background color from the settings |
 | Method | Calculation method, see [calculation methods](FractalTypesAndMethods.md#calculation-methods). Keep *automatic* unless you want to compare methods |
@@ -210,5 +212,5 @@ The app settings apply to all fractals.
 | CPU count | Number of CPU cores used by the parallel methods |
 | CPU oversubscription | Number of chunks per core (1 … 4). Higher values balance the load better if parts of the image take much longer |
 | Use series approximation | Skips iterations at the start of the perturbation iteration. Switch off only for comparisons |
-| Image resolution | Default image size |
+| Image resolution | Default width and height of the image in pixels (100 … 8192). Used at app start and when a preset is selected |
 | Background color | Color of the window background |

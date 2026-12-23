@@ -26,10 +26,7 @@ struct ControlView: View {
             get: { controller.resolution.width },
             set: { newValue in
                 let delta = newValue - controller.resolution.width
-                controller.resolution.width = newValue
-                if linkResolution {
-                    controller.resolution.height += delta
-                }
+                setResolution(width: newValue, height: controller.resolution.height + (linkResolution ? delta : 0))
             }
         )
     }
@@ -40,11 +37,18 @@ struct ControlView: View {
             get: { controller.resolution.height },
             set: { newValue in
                 let delta = newValue - controller.resolution.height
-                controller.resolution.height = newValue
-                if linkResolution {
-                    controller.resolution.self.width += delta
-                }
+                setResolution(width: controller.resolution.width + (linkResolution ? delta : 0), height: newValue)
             }
+        )
+    }
+    
+    /// Set image resolution. Both values are limited to the allowed range, because a large change
+    /// of one value could move the linked value out of range (or even below zero)
+    private func setResolution(width: CGFloat, height: CGFloat) {
+        let range = FractalAppData.imageSizeRange
+        controller.resolution = CGSize(
+            width: min(max(width, range.lowerBound), range.upperBound),
+            height: min(max(height, range.lowerBound), range.upperBound)
         )
     }
     
@@ -61,8 +65,8 @@ struct ControlView: View {
                 GroupBox(label: Text("Resolution").foregroundStyle(.blue).font(.headline)) {
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                         GridRow {
-                            LinearStepper(value: width, unit: " px", range: 100...4096, step: 50, format: "%.0f")
-                            LinearStepper(value: height, unit: " px", range: 100...4096, step: 50, format: "%.0f")
+                            PixelInput("Width", value: width, range: FractalAppData.imageSizeRange, step: 50)
+                            PixelInput("Height", value: height, range: FractalAppData.imageSizeRange, step: 50)
                             Spacer()
                         }
                         GridRow {
