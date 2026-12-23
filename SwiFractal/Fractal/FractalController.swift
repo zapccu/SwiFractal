@@ -786,10 +786,33 @@ class FractalController {
     
     /// Open the save dialog for exporting the current image as PNG file.
     /// The image is captured here, so a redraw while the dialog is open doesn't change the exported image.
+    /// If the image is displayed spherical, the sphere projection is rendered before the dialog opens.
     func exportImage() {
         guard let image else { return }
-        exportedImage = PNGImageDocument(image: image)
-        isExportingImage = true
+        let document = PNGImageDocument(image: image)
+        
+        guard isSphericalDisplay else {
+            exportedImage = document
+            isExportingImage = true
+            return
+        }
+        
+        // Same parameters as in DrawingView
+        let background = settings.backgroundColor.resolve(in: EnvironmentValues())
+        let angle = Float(fractal.angle).deg2rad
+        let elevation = Float(fractal.elevation).deg2rad
+        
+        Task {
+            do {
+                exportedImage = try await SphereProjection.project(document, background: background,
+                                                                   angle: angle, elevation: elevation)
+                isExportingImage = true
+            }
+            catch {
+                ToastCenter.shared.show("Export failed: \(error.localizedDescription)",
+                                        systemImage: "exclamationmark.triangle", duration: .seconds(5))
+            }
+        }
     }
     
     /// Magnify area of current image
