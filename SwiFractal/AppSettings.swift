@@ -112,7 +112,11 @@ final class AppSettings {
     
     /// Background color
     var backgroundColor: Color {
-        didSet { defaults.set(backgroundColor.description, forKey: SettingsKeys.backgroundColor) }
+        didSet {
+            // Color itself can't be stored, so store the resolved components
+            let resolved = backgroundColor.resolve(in: EnvironmentValues())
+            defaults.set(try? JSONEncoder().encode(resolved), forKey: SettingsKeys.backgroundColor)
+        }
     }
     
     /// Instant Julia rendering when point of Mandelbrot selected
@@ -129,7 +133,10 @@ final class AppSettings {
         let height = defaults.object(forKey: SettingsKeys.resolutionHeight) as? Int ?? Int(Self.defaultResolution.height)
         self.resolution = CGSize(width: Double(width), height: Double(height))
         self.useSeriesApproximation = defaults.object(forKey: SettingsKeys.useSeriesApproximation) as? Bool ?? false
-        self.backgroundColor = defaults.object(forKey: SettingsKeys.backgroundColor) as? Color ?? .black
+        // Values stored by older versions are strings. They are ignored, because they can't be converted to a color
+        self.backgroundColor = defaults.data(forKey: SettingsKeys.backgroundColor)
+            .flatMap { try? JSONDecoder().decode(Color.Resolved.self, from: $0) }
+            .map { Color($0) } ?? .black
         self.instantJulia = defaults.object(forKey: SettingsKeys.instantJulia) as? Bool ?? true
     }
     

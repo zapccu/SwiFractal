@@ -189,6 +189,68 @@ struct LinearStepper<T: Strideable> : View where T.Stride == T {
     }
 }
 
+/// Input field combined with a stepper for a size in pixel. Both change the same value.
+/// Input is applied with Return or when the field loses the focus, not while typing, because
+/// intermediate values (e.g. "16" when typing "1600") are not meaningful.
+/// - Parameters:
+///   - label: Name of the value, used for tooltip and accessibility
+///   - value: Binding
+///   - range: Allowed range. Entered values are limited to this range
+///   - step: Step width of stepper. Default = 1
+struct PixelInput: View {
+    let label: String
+    @Binding var value: CGFloat
+    var range: ClosedRange<CGFloat>
+    var step: CGFloat
+    
+    @State private var text: String
+    @FocusState private var isFocused: Bool
+    
+    init(_ label: String, value: Binding<CGFloat>, range: ClosedRange<CGFloat>, step: CGFloat = 1) {
+        self.label = label
+        self._value = value
+        self.range = range
+        self.step = step
+        self._text = State(initialValue: Self.format(value.wrappedValue))
+    }
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField(label, text: $text)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 50)
+                .focused($isFocused)
+                .onSubmit { commit() }
+                .onChange(of: isFocused) { _, focused in
+                    if !focused { commit() }
+                }
+                .help("\(label) in pixel (\(Self.format(range.lowerBound)) … \(Self.format(range.upperBound))). Press Return to apply")
+            Text("px")
+            Stepper(label, value: $value, in: range, step: step)
+                .labelsHidden()
+        }
+        .fixedSize()
+        // Value changed by stepper, linked value, preset or import
+        .onChange(of: value) { _, newValue in
+            text = Self.format(newValue)
+        }
+    }
+    
+    /// Apply entered text. Invalid input is replaced by the current value
+    private func commit() {
+        if let number = Int(text.trimmingCharacters(in: .whitespaces)), CGFloat(number) != value.rounded() {
+            value = min(max(CGFloat(number), range.lowerBound), range.upperBound)
+        }
+        text = Self.format(value)
+    }
+    
+    /// Format without thousands separator
+    private static func format(_ value: CGFloat) -> String {
+        String(Int(value.rounded()))
+    }
+}
+
 /// Linear slider
 /// - Parameters:
 ///   - value: Binding

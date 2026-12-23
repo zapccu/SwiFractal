@@ -33,6 +33,7 @@ struct SettingsView: View {
                     }
                     GridRow {
                         Toggle(isOn: $settings.useSeriesApproximation) { Text("Use series approximation") }
+                            .gridCellColumns(2)
                     }
                 }.padding(.horizontal, 5)
             }.padding([.top], 10)
@@ -41,17 +42,22 @@ struct SettingsView: View {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                     GridRow {
                         Text("Image resolution")
-                        Stepper("\(Int(settings.resolution.width)) px", value: $settings.resolution.width, in: 100...4096)
-                        Stepper("\(Int(settings.resolution.height)) px", value: $settings.resolution.height, in: 100...4096)
+                        PixelInput("Width", value: $settings.resolution.width, range: FractalAppData.imageSizeRange)
+                        PixelInput("Height", value: $settings.resolution.height, range: FractalAppData.imageSizeRange)
                     }
                     GridRow {
+                        // Span all columns, otherwise the label is squeezed into the first column
                         ColorPicker("Background color", selection: $settings.backgroundColor)
+                            .gridCellColumns(3)
                     }
                     GridRow {
                         Toggle("Instant Julia rendering", isOn: $settings.instantJulia)
+                            .gridCellColumns(3)
                     }
                 }.padding(.horizontal, 5)
             }.padding([.top], 10)
         }
+        // Always use the ideal size, so controls are not compressed when a value changes
+        .fixedSize()
     }
 }

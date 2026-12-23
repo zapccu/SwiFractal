@@ -22,6 +22,9 @@ class FractalAppData {
     /// The default image size
     //static let resolution: CGSize = CGSize(width: 800, height: 800)
     
+    /// Allowed range for image width and height in pixel (user input)
+    static let imageSizeRange: ClosedRange<CGFloat> = 100...8192
+    
     /// The width of the control view
     static let controlViewWidth: CGFloat = 300
     
