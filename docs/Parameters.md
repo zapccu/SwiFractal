@@ -32,7 +32,7 @@ The control panel on the right side of the window contains all parameters of the
 | Parameter | Description |
 |---|---|
 | Width, height | Image size in pixels (100 … 4096). *Link width and height* keeps the aspect ratio |
-| Spherical | Displays the image projected onto a sphere |
+| Spherical | Displays the image projected onto a sphere. **File ▸ Export Image…** then exports the sphere on the background color from the settings |
 | Method | Calculation method, see [calculation methods](FractalTypesAndMethods.md#calculation-methods). Keep *automatic* unless you want to compare methods |
 
 ## Fractal dimensions
