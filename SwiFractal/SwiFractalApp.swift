@@ -19,9 +19,6 @@ class FractalAppData {
     /// The default window size
     static let windowSize: CGSize = CGSize(width: 1200, height: 900)
     
-    /// The default image size
-    //static let resolution: CGSize = CGSize(width: 800, height: 800)
-    
     /// Allowed range for image width and height in pixel (user input)
     static let imageSizeRange: ClosedRange<CGFloat> = 100...8192
     
@@ -149,12 +146,6 @@ struct SwiFractalApp: App {
                 .toastHost()
         }
         .windowResizability(.contentSize)
-
-        // Color editor window
-        Window("Color Editor", id: ColorEditorView.windowID) {
-            ColorEditorView()
-        }
-        .defaultSize(width: 760, height: 640)
         .commands {
             // File menu
             CommandGroup(after: .importExport) {
@@ -167,6 +158,13 @@ struct SwiFractalApp: App {
             }
         }
 
+        // Color editor window
+        Window("Color Editor", id: ColorEditorView.windowID) {
+            ColorEditorView()
+        }
+        .defaultSize(width: 760, height: 640)
+
+        // The settings window
         Settings {
             SettingsView()
                 .padding(20)

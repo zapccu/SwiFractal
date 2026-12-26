@@ -73,6 +73,7 @@ struct ControlButtonView: View {
                     
                     // Draw fractal
                     Button(action: {
+                        controller.applyNewParameters()
                         controller.startDrawing()
                     }) {
                         Image(systemName: "scribble").font(.title)

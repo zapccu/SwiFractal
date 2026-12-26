@@ -149,6 +149,9 @@ class FractalController {
     /// Running calculation started by startDrawing()
     @ObservationIgnored var calculationTask: Task<Void, Never>?
     
+    /// Zoom by mouse click mode is active
+    var isZoomByClickMode: Bool = false
+    
     /// Julia set selection mode is active (see FractalController+JuliaSelection.swift)
     var isJuliaSelectionMode: Bool = false
     
@@ -292,7 +295,7 @@ class FractalController {
     }
     
     /// Apply new parameters. Create new fractal object if precision is changing between Double and MPFloat
-    func applyNewParameters() {        
+    func applyNewParameters() {
         // Detect rendering strategy and required precision
         let (strategy, precision) = dimensions.renderStrategy(resolution: resolution)
         
@@ -360,10 +363,23 @@ class FractalController {
     /// Zoom into selected area
     /// - Returns: true if zoomed in
     func zoomArea() {
-        guard selection.areaSelected else { return }
+        guard selection.areaSelected || (selection.pointSelected && isZoomByClickMode) else { return }
         
-        let dimensionsPrecision = self.dimensions.zoomArea(area: self.selection.selectedArea,
-                                                           resolution: self.resolution)
+        var area: CGRect
+        
+        if selection.areaSelected {
+            area = selection.selectedArea
+        }
+        else if selection.pointSelected {
+            let pt = self.selection.selectedPoint
+            area = CGRect(x: pt.x - 50, y: pt.y - 50, width: 100, height: 100)
+        }
+        else {
+            return
+        }
+
+        let dimensionsPrecision = self.dimensions.zoomArea(area: area, resolution: self.resolution)
+
         switch dimensionsPrecision {
         case .double(let dim):
             self.dimensions = dim.asMPFloat
@@ -377,8 +393,9 @@ class FractalController {
     func handleSelection() -> some Gesture {
         return DragGesture(minimumDistance: 0)
             .onChanged { event in
-                // In Julia set selection mode the mouse selects a point, no area
-                guard !self.isJuliaSelectionMode else { return }
+                // In Julia set selection mode or zoom by click mode the mouse selects a point, no area
+                guard !self.isJuliaSelectionMode && !self.isZoomByClickMode else { return }
+                
                 self.selection.onChanged(event)
                 self.info.selectedArea = self.selection.areaString
             }
@@ -387,6 +404,10 @@ class FractalController {
                     self.selectJuliaSet(at: self.flipped(event.location))
                     return
                 }
+                else if self.isZoomByClickMode {
+                    self.zoomArea()
+                }
+                
                 self.selection.onEnded(event)
                 if self.selection.areaSelected {
                     ToastCenter.shared.show("Area selected", systemImage: "checkmark.circle.fill", actionTitle: "Apply zoom") {
@@ -394,16 +415,6 @@ class FractalController {
                         self.applyNewParameters()
                     }
                 }
-                /*
-                else if self.selection.pointSelected {
-                    if self.isMandelbrot && self.settings.instantJulia {
-                        ToastCenter.shared.show("Point selected", systemImage: "checkmark.circle.fill",
-                                                actionTitle: "Apply Julia Set") {
-                            self.applyJuliaSet(at: self.selection.selectedPoint)
-                        }
-                    }
-                }
-                 */
             }
     }
 
