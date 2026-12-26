@@ -149,6 +149,8 @@ struct SwiFractalApp: App {
         .commands {
             // File menu
             CommandGroup(after: .importExport) {
+                ImportParametersButton()
+                ExportParametersButton()
                 ExportImageButton()
                     .keyboardShortcut("e", modifiers: [.command, .shift])
             }

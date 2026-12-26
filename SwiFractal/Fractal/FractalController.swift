@@ -94,6 +94,15 @@ class FractalController {
     /// Image to be exported. Set by exportImage()
     @ObservationIgnored var exportedImage: PNGImageDocument?
     
+    /// Save dialog for the parameter export is shown
+    var isExportingParameters: Bool = false
+    
+    /// Open dialog for the parameter import is shown
+    var isImportingParameters: Bool = false
+    
+    /// Parameters to be exported. Set by exportParameters()
+    @ObservationIgnored var exportedParameters: FractalJSONDocument?
+    
     /// Display image spherical
     var isSphericalDisplay: Bool = false
     
@@ -823,6 +832,18 @@ class FractalController {
                 ToastCenter.shared.show("Export failed: \(error.localizedDescription)",
                                         systemImage: "exclamationmark.triangle", duration: .seconds(5))
             }
+        }
+    }
+    
+    /// Open the save dialog for exporting the current fractal parameters as JSON file
+    func exportParameters() {
+        do {
+            exportedParameters = FractalJSONDocument(jsonString: try kind.exportJSONString())
+            isExportingParameters = true
+        }
+        catch {
+            ToastCenter.shared.show("Export failed: \(error.localizedDescription)",
+                                    systemImage: "exclamationmark.triangle", duration: .seconds(5))
         }
     }
     

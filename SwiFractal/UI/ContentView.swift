@@ -69,6 +69,10 @@ struct ContentView: View {
             
             ControlView(controller: controller)
                 .frame(width: FractalAppData.controlViewWidth)
+                // File dialogs for the menu commands "Import Parameters…" and "Export Parameters…".
+                // Not attached to the same view as the image exporter, because SwiftUI
+                // supports only one file exporter per view
+                .parameterFileDialogs(controller: controller)
         }
         // Make the controller of the focused window available for menu commands
         .focusedSceneValue(controller)
