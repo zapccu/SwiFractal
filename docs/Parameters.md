@@ -21,9 +21,10 @@ The control panel on the right side of the window contains all parameters of the
 | Reset | Reset the fractal to its default parameters |
 | Draw | Calculate and draw the image |
 | Stop | Cancel the running calculation |
-| Export / Import | Save or load all parameters of the fractal as JSON file |
 
 **Zooming:** drag a rectangle in the image. A notification *Area selected* appears, click **Apply** to zoom into the area.
+
+**Export and import:** **File ▸ Export Parameters…** and **File ▸ Import Parameters…** save or load all parameters of the fractal as JSON file.
 
 **Presets:** at the top of the window, select a fractal type and a preset. *Fit to* defines whether the preset area is adjusted to the image size or the image to the area of the preset.
 
