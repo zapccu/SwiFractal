@@ -270,10 +270,6 @@ struct FractalDimensions<RT: PreciseFloatingPoint>: FractalPrecisionParameters, 
         let (newCornerX, newCornerY) = mapPoint(area.origin, resolution: resolution, oversampling: 1)
         let (newSizeX, newSizeY) = mapSize(area.size, resolution: resolution, oversampling: 1)
         let size = min(newSizeX.toMPFloat(precision: precision.bits), newSizeY.toMPFloat(precision: precision.bits))
- 
-        debugPrint("Mapping to area \(area)")
-        debugPrint("newCornerX: \(newCornerX)")
-        debugPrint("newCornerY: \(newCornerY)")
 
         // Calculate precision requirements for the calculation of the new pixel size
         let pr = RenderPrecisionStrategy.getPrecision(resolution: resolution, size: size)

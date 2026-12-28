@@ -308,6 +308,7 @@ class FractalController {
         // Detect rendering strategy and required precision
         let (strategy, precision) = dimensions.renderStrategy(resolution: resolution)
         
+        // Create a new parameter version
         fractal.newVersion()
         
         switch kind {

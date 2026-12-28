@@ -85,6 +85,19 @@ struct ControlButtonView: View {
                     }
                     .disabled(!controller.isCalculating)
                     .help("Stop drawing")
+                }
+                HStack {
+                    Button(action: {
+                        controller.isZoomByClickMode.toggle()
+                    }) {
+                        Image(systemName: controller.isZoomByClickMode ? "z.square.fill" : "z.square").font(.title)
+                    }
+                    .keyboardShortcut("z", modifiers: [])
+                    .disabled(!controller.canToggleZoomByClickMode)
+                    .help(controller.isZoomByClickMode
+                          ? "Exit zoom by click mode (Z)"
+                          : "Zoom by clicking on a point (Z)"
+                    )
                     
                     // Toggle Julia set selection mode
                     Button(action: {
@@ -99,20 +112,7 @@ struct ControlButtonView: View {
                           : "Select Julia set from Mandelbrot set (J)"
                     )
                 }
-                HStack {
-                    Button(action: {
-                        controller.isZoomByClickMode.toggle()
-                    }) {
-                        Image(systemName: controller.isZoomByClickMode ? "z.square.fill" : "z.square").font(.title)
-                    }
-                    .keyboardShortcut("z", modifiers: [])
-                    .disabled(!controller.canToggleZoomByClickMode)
-                    .help(controller.isZoomByClickMode
-                          ? "Exit zoom by click mode (Z)"
-                          : "Zoom by clicking on a point (Z)"
-                    )
-                }
             }
-        }.padding([.top], 10)
+        }.padding([.top, .horizontal], 10)
     }
 }

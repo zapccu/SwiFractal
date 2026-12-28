@@ -81,7 +81,7 @@ struct ControlView: View {
                             CasePicker(selection: bController.calculationMethod, width: 150)
                         }
                     }.padding(.horizontal, 5)
-                }.padding([.top, .leading], 10)
+                }.padding([.top, .horizontal], 5)
 
                 if controller.isJuliaSelectionMode {
                     // Julia set selection mode: the preview replaces the fractal parameters

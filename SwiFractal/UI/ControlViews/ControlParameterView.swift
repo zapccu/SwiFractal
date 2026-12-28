@@ -9,6 +9,10 @@ import SwiftUI
 import SwiftMPx
 import ParSetKit
 
+
+///
+/// View containing all fractal parameter controls
+///
 struct ControlParameterView<T: FractalProtocol & Observable>: View {
 
     typealias RT = T.RT
@@ -38,7 +42,6 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
     private let library = ColoringLibrary.shared
     
     @Environment(\.openWindow) private var openWindow
-    //@State private var coloringName: String = FractalAppData.defaultColoring
 
     var body: some View {
 
@@ -52,7 +55,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                     TextField("", text: bFractal.FP.name)
                 }
             }.padding(.horizontal, 5)
-        }.padding([.top], 10)
+        }.padding([.top, .horizontal], 5)
         
         //
         // Fractal dimensions and oversampling
@@ -87,7 +90,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                     Text("\(strategy.rawValue) (\(dimensions.precision.bits.description) bits, required \(required.bits))")
                 }
             }.padding(.horizontal, 5)
-        }.padding([.top], 10)
+        }.padding([.top, .horizontal], 5)
         
         //
         // Julia point
@@ -104,7 +107,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                         TextField("", text: Bindable(julia).FP.strCPointY)
                     }
                 }.padding(.horizontal, 5)
-            }.padding([.top], 10)
+            }.padding([.top, .horizontal], 5)
         }
         
         //
@@ -194,7 +197,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                     }
                 }
             }.padding(.horizontal, 5)
-        }.padding([.top], 10)
+        }.padding([.top, .horizontal], 5)
         
         //
         // Light and shading
@@ -220,9 +223,9 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                     }
                                 Spacer()
                             }
-                        }.padding([.top, .bottom, .horizontal], 5)
+                        }.padding(.horizontal, 5)
                     }
-                }
+                }.padding(.horizontal, 5)
                 GroupBox {
                     DisclosureGroup("Light", isExpanded: $isLightExpanded) {
                         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
@@ -283,11 +286,11 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                                         controller.requestRedraw()
                                     }
                             }
-                        }.padding([.top, .bottom, .horizontal], 5)
+                        }.padding(.horizontal, 5).padding(.top, 10)
                     }
-                }
+                }.padding(.horizontal, 5)
             }
-        }.padding([.top], 10)
+        }.padding([.top, .horizontal], 5)
 
         //
         // Stripes, steps, color cycles
@@ -327,8 +330,8 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                             }
                         Spacer()
                     }
-                }.padding(.horizontal, 5)
-            }
+                }.padding(.horizontal, 5).padding(.top, 10)
+            }.padding(.horizontal, 5)
             DisclosureGroup("Color changing", isExpanded: $isColorChangingExpanded) {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                     GridRow {
@@ -364,8 +367,8 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                             }
                     }
                 }.padding(.horizontal, 5)
-            }
-        }.padding([.top], 10)
+            }.padding(.horizontal, 5)
+        }.padding([.top, .horizontal], 5)
             
         //
         // Iterations
@@ -387,7 +390,7 @@ struct ControlParameterView<T: FractalProtocol & Observable>: View {
                     Spacer()
                 }
             }.padding(.horizontal, 5)
-        }.padding([.top], 10)
+        }.padding([.top, .horizontal], 5)
 
     }
     
