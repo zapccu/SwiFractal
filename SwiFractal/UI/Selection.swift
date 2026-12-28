@@ -210,20 +210,19 @@ import SwiftUI
     /// Dragging ended and/or mouse button released
     /// - Parameter event: Mouse event
     func onEnded(_ event: DragGesture.Value) {
-        guard area != .zero else {
-            state = .noSelection
-            return
+        if area == .zero {
+            area = CGRect(origin: event.location, size: .zero)
+            state = .pointSelected
+            debugPrint("Point selected: \(area.origin) \(selectedPoint)")
         }
-        
-        if area.width > minAreaSize && area.height > minAreaSize {
+        else if area.width > minAreaSize && area.height > minAreaSize {
             state = .areaSelected
             area = clip ? clipRect.intersection(area.standardized) : area.standardized
             debugPrint("Area \(area)")
             debugPrint("Area selected \(selectedArea)")
         }
         else {
-            state = .pointSelected
-            debugPrint("Point selected: \(area.origin) \(selectedPoint)")
+            debugPrint("onEnded: area too small \(selectedArea)")
         }
     }
     

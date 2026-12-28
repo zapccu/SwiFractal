@@ -47,6 +47,9 @@ protocol FractalProtocol: AnyObject {
     // Parameterset operations
     //
     
+    // Create a new parameter version
+    func newVersion()
+    
     // Switch back to previous parameter version
     func undo()
     
@@ -112,6 +115,9 @@ extension FractalProtocol {
         get { FP.limits[keyPath: keyPath] }
         set { FP.limits[keyPath: keyPath] = newValue }
     }
+    
+    /// Create a new parameter version
+    func newVersion() { FP.newVersion() }
     
     /// Switch back to previous parameter set
     func undo() { FP.undo() }

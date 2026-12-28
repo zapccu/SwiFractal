@@ -308,12 +308,13 @@ class FractalController {
         // Detect rendering strategy and required precision
         let (strategy, precision) = dimensions.renderStrategy(resolution: resolution)
         
+        fractal.newVersion()
+        
         switch kind {
         case .mandelbrotDP(let f):
             if strategy == .double {
                 // Keep Double precision
                 f.FP.dimensions = dimensions.toDouble()
-                f.FP.commit()
                 initialDimensions = dimensions
             }
             else {
@@ -333,7 +334,6 @@ class FractalController {
             else {
                 // Keep arbitrary precision (optionally increase number of precision bits)
                 f.FP.dimensions = dimensions.toMPFloat(precision: precision.bits)
-                f.FP.commit()
                 initialDimensions = dimensions
             }
 
@@ -341,7 +341,6 @@ class FractalController {
             if strategy == .double {
                 // Keep double precision
                 f.FP.dimensions = dimensions.toDouble()
-                f.FP.commit()
                 initialDimensions = dimensions
             }
             else {
@@ -361,12 +360,13 @@ class FractalController {
             else {
                 // Keep arbitrary precision (optionally increase number of precision bits)
                 f.FP.dimensions = dimensions.toMPFloat(precision: precision.bits)
-                f.FP.commit()
                 initialDimensions = dimensions
             }
         }
         
         selection.reset()
+        
+        debugPrint("Versions: \(fractal.versionsCount)")
     }
     
     /// Zoom into selected area
@@ -409,16 +409,19 @@ class FractalController {
                 self.info.selectedArea = self.selection.areaString
             }
             .onEnded{ event in
+                self.selection.onEnded(event)
+                
                 if self.isJuliaSelectionMode {
                     self.selectJuliaSet(at: self.flipped(event.location))
                     return
                 }
-                else if self.isZoomByClickMode {
+                else if self.isZoomByClickMode && self.selection.pointSelected {
                     self.zoomArea()
+                    self.applyNewParameters()
+                    self.isZoomByClickMode = false
+                    self.startDrawing()
                 }
-                
-                self.selection.onEnded(event)
-                if self.selection.areaSelected {
+                else if self.selection.areaSelected {
                     ToastCenter.shared.show("Area selected", systemImage: "checkmark.circle.fill", actionTitle: "Apply zoom") {
                         self.zoomArea()
                         self.applyNewParameters()

@@ -3,27 +3,10 @@
    version = "1.0">
    <ContextStates>
       <ContextState
-         contextName = "static FractalCalculation.calculateLineByLine(P:):FractalCalculation.swift">
-      </ContextState>
-      <ContextState
-         contextName = "FractalController.applyPreset(name:fit:):FractalController+Presets.swift">
-      </ContextState>
-      <ContextState
-         contextName = "FractalPreset.header.getter:Presets.swift">
-      </ContextState>
-      <ContextState
-         contextName = "ImageGraphics.init(frameSize:size:):ImageGraphics.swift">
+         contextName = "closure #2 in closure #1 in PresetView.body.getter:PresetView.swift">
          <PersistentStrings>
             <PersistentString
-               value = "image.rowStride">
-            </PersistentString>
-         </PersistentStrings>
-      </ContextState>
-      <ContextState
-         contextName = "closure #1 in ColorPalette.body.getter:ViewElements.swift">
-         <PersistentStrings>
-            <PersistentString
-               value = "coloring">
+               value = "availablePresets">
             </PersistentString>
          </PersistentStrings>
       </ContextState>
@@ -36,14 +19,6 @@
          </PersistentStrings>
       </ContextState>
       <ContextState
-         contextName = "ColorMapper.mapColor(result:):ColorMapper.swift">
-         <PersistentStrings>
-            <PersistentString
-               value = "colorParameters.coloring">
-            </PersistentString>
-         </PersistentStrings>
-      </ContextState>
-      <ContextState
          contextName = "FractalProtocol.render(method:resolution:):PrFractalProtocol+Render.swift">
          <PersistentStrings>
             <PersistentString
@@ -52,44 +27,59 @@
          </PersistentStrings>
       </ContextState>
       <ContextState
-         contextName = "closure #2 in SelectionView.handleSelection():SelectionView.swift">
-      </ContextState>
-      <ContextState
-         contextName = "closure #2 in closure #1 in PresetView.body.getter:PresetView.swift">
-         <PersistentStrings>
-            <PersistentString
-               value = "availablePresets">
-            </PersistentString>
-         </PersistentStrings>
-      </ContextState>
-      <ContextState
-         contextName = "static FractalCalculation.calculateSequentialPT(P:):FractalCalc.swift">
-      </ContextState>
-      <ContextState
-         contextName = "FractalController.drawResultSet():FractalController.swift">
-      </ContextState>
-      <ContextState
-         contextName = "PresetView.availablePresets.getter:PresetView.swift">
-      </ContextState>
-      <ContextState
-         contextName = "static FractalRegistry.importJSON(from:):JSON.swift">
-      </ContextState>
-      <ContextState
-         contextName = "FractalPreset.header.getter:FractalController+Presets.swift">
-      </ContextState>
-      <ContextState
-         contextName = "FractalDimensions.mapSize(_:resolution:oversampling:):FractalDimensions.swift">
-         <PersistentStrings>
-            <PersistentString
-               value = "dx.description">
-            </PersistentString>
-         </PersistentStrings>
+         contextName = "FractalPreset.header.getter:Presets.swift">
       </ContextState>
       <ContextState
          contextName = "FractalDimensions.mapDeltaScreenCoordinates(resolution:osSize:aspectRatio:):FractalDimensions.swift">
          <PersistentStrings>
             <PersistentString
                value = "self.refPoint">
+            </PersistentString>
+         </PersistentStrings>
+      </ContextState>
+      <ContextState
+         contextName = "static FractalRegistry.importJSON(from:):JSON.swift">
+      </ContextState>
+      <ContextState
+         contextName = "static FractalCalculation.calculateLineByLine(P:):FractalCalculation.swift">
+      </ContextState>
+      <ContextState
+         contextName = "ImageGraphics.init(frameSize:size:):ImageGraphics.swift">
+         <PersistentStrings>
+            <PersistentString
+               value = "image.rowStride">
+            </PersistentString>
+         </PersistentStrings>
+      </ContextState>
+      <ContextState
+         contextName = "FractalDimensions.zoomArea(area:resolution:):FractalDimensions.swift">
+         <PersistentStrings>
+            <PersistentString
+               value = "size.description">
+            </PersistentString>
+         </PersistentStrings>
+      </ContextState>
+      <ContextState
+         contextName = "closure #1 in ColorPalette.body.getter:ViewElements.swift">
+         <PersistentStrings>
+            <PersistentString
+               value = "coloring">
+            </PersistentString>
+         </PersistentStrings>
+      </ContextState>
+      <ContextState
+         contextName = "FractalController.zoomArea():FractalController.swift">
+         <PersistentStrings>
+            <PersistentString
+               value = "selection.pointSelected">
+            </PersistentString>
+         </PersistentStrings>
+      </ContextState>
+      <ContextState
+         contextName = "FractalDimensions.mapSize(_:resolution:oversampling:):FractalDimensions.swift">
+         <PersistentStrings>
+            <PersistentString
+               value = "dx.description">
             </PersistentString>
          </PersistentStrings>
       </ContextState>
@@ -102,12 +92,30 @@
          </PersistentStrings>
       </ContextState>
       <ContextState
-         contextName = "FractalDimensions.zoomArea(area:resolution:):FractalDimensions.swift">
+         contextName = "FractalController.applyPreset(name:fit:):FractalController+Presets.swift">
+      </ContextState>
+      <ContextState
+         contextName = "closure #2 in SelectionView.handleSelection():SelectionView.swift">
+      </ContextState>
+      <ContextState
+         contextName = "static FractalCalculation.calculateSequentialPT(P:):FractalCalc.swift">
+      </ContextState>
+      <ContextState
+         contextName = "ColorMapper.mapColor(result:):ColorMapper.swift">
          <PersistentStrings>
             <PersistentString
-               value = "size.description">
+               value = "colorParameters.coloring">
             </PersistentString>
          </PersistentStrings>
+      </ContextState>
+      <ContextState
+         contextName = "FractalPreset.header.getter:FractalController+Presets.swift">
+      </ContextState>
+      <ContextState
+         contextName = "FractalController.drawResultSet():FractalController.swift">
+      </ContextState>
+      <ContextState
+         contextName = "PresetView.availablePresets.getter:PresetView.swift">
       </ContextState>
    </ContextStates>
 </VariablesViewState>

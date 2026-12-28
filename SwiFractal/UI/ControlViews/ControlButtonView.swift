@@ -67,7 +67,9 @@ struct ControlButtonView: View {
                     
                     // Draw fractal
                     Button(action: {
-                        controller.applyNewParameters()
+                        if controller.parametersChanged {
+                            controller.applyNewParameters()
+                        }
                         controller.startDrawing()
                     }) {
                         Image(systemName: "scribble").font(.title)
@@ -94,7 +96,21 @@ struct ControlButtonView: View {
                     .disabled(!controller.canToggleJuliaSelectionMode)
                     .help(controller.isJuliaSelectionMode
                           ? "Exit Julia set selection mode (J)"
-                          : "Select Julia set from Mandelbrot set (J)")
+                          : "Select Julia set from Mandelbrot set (J)"
+                    )
+                }
+                HStack {
+                    Button(action: {
+                        controller.isZoomByClickMode.toggle()
+                    }) {
+                        Image(systemName: controller.isZoomByClickMode ? "z.square.fill" : "z.square").font(.title)
+                    }
+                    .keyboardShortcut("z", modifiers: [])
+                    .disabled(!controller.canToggleZoomByClickMode)
+                    .help(controller.isZoomByClickMode
+                          ? "Exit zoom by click mode (Z)"
+                          : "Zoom by clicking on a point (Z)"
+                    )
                 }
             }
         }.padding([.top], 10)
