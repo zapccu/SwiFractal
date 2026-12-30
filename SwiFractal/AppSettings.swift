@@ -13,13 +13,13 @@ import SwiftUI
 /// Keys for settings parameters
 ///
 enum SettingsKeys {
-    static let cpuCount = "settings.cpuCount"
-    static let oversubscription = "settings.oversubscription"
-    static let resolutionWidth = "settings.resolution.width"
-    static let resolutionHeight = "settings.resolution.height"
-    static let useSeriesApproximation = "settings.useSeriesApproximation"
-    static let backgroundColor = "settings.backgroundColor"
-    static let instantJulia = "settings.instantJulia"
+    static let cpuCount                 = "settings.cpuCount"
+    static let oversubscription         = "settings.oversubscription"
+    static let resolutionWidth          = "settings.resolution.width"
+    static let resolutionHeight         = "settings.resolution.height"
+    static let useSeriesApproximation   = "settings.useSeriesApproximation"
+    static let backgroundColor          = "settings.backgroundColor"
+    static let zoomByClickFactor        = "settings.zoomByClickFactor"
 }
 
 ///
@@ -42,8 +42,8 @@ struct SettingsSnapshot: Sendable {
     /// The background color. Only visible for spherical projections. Default = black
     let backgroundColor: Color
     
-    /// Instant Julia rendering when point of Mandelbrot selected. Default = true
-    let instantJulia: Bool
+    /// Zoom factor. Range 2-80. Default = 20
+    let zoomByClickFactor: Int
     
 }
 
@@ -119,9 +119,9 @@ final class AppSettings {
         }
     }
     
-    /// Instant Julia rendering when point of Mandelbrot selected
-    var instantJulia: Bool {
-        didSet { defaults.set(instantJulia, forKey: SettingsKeys.instantJulia) }
+    /// Zoom factor. Range 2-80. Default = 20
+    var zoomByClickFactor: Int {
+        didSet { defaults.set(zoomByClickFactor, forKey: SettingsKeys.zoomByClickFactor) }
     }
 
     /// Initialize settings with current or default values
@@ -137,7 +137,7 @@ final class AppSettings {
         self.backgroundColor = defaults.data(forKey: SettingsKeys.backgroundColor)
             .flatMap { try? JSONDecoder().decode(Color.Resolved.self, from: $0) }
             .map { Color($0) } ?? .black
-        self.instantJulia = defaults.object(forKey: SettingsKeys.instantJulia) as? Bool ?? true
+        self.zoomByClickFactor = defaults.object(forKey: SettingsKeys.zoomByClickFactor) as? Int ?? 20
     }
     
     /// Return snapshot of current settings
@@ -148,7 +148,7 @@ final class AppSettings {
             resolution: resolution,
             useSeriesApproximation: useSeriesApproximation,
             backgroundColor: backgroundColor,
-            instantJulia: instantJulia
+            zoomByClickFactor: zoomByClickFactor
         )
     }
     

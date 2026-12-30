@@ -381,8 +381,10 @@ class FractalController {
             area = selection.selectedArea
         }
         else if selection.pointSelected {
+            let width  = resolution.width / Double(settings.zoomByClickFactor)
+            let height = resolution.height / Double(settings.zoomByClickFactor)
             let pt = self.selection.selectedPoint
-            area = CGRect(x: pt.x - 50, y: pt.y - 50, width: 100, height: 100)
+            area = CGRect(x: pt.x - width/2.0, y: pt.y - height/2.0, width: width, height: height)
         }
         else {
             return

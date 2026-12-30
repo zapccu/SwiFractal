@@ -50,9 +50,14 @@ struct SettingsView: View {
                         ColorPicker("Background color", selection: $settings.backgroundColor)
                             .gridCellColumns(3)
                     }
+                }.padding(.horizontal, 5)
+            }.padding([.top], 10)
+            
+            GroupBox(label: Text("Control").foregroundStyle(.blue).font(.headline)) {
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                     GridRow {
-                        Toggle("Instant Julia rendering", isOn: $settings.instantJulia)
-                            .gridCellColumns(3)
+                        Text("Zoom by click")
+                        Stepper("\(settings.zoomByClickFactor) %", value: $settings.zoomByClickFactor, in: 2...80)
                     }
                 }.padding(.horizontal, 5)
             }.padding([.top], 10)
