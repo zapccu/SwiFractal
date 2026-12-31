@@ -89,6 +89,9 @@ struct ControlButtonView: View {
                 HStack {
                     Button(action: {
                         controller.isZoomByClickMode.toggle()
+                        if !controller.isZoomByClickMode {
+                            controller.selection.reset()
+                        }
                     }) {
                         Image(systemName: controller.isZoomByClickMode ? "z.square.fill" : "z.square").font(.title)
                     }

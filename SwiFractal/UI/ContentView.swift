@@ -45,10 +45,10 @@ struct ContentView: View {
                     DrawingView(controller: controller)
                         .overlay(
                             // Selection view on top of the drawing view
-                            // SelectionView(controller: controller, selection: $selection)
                             SelectionView(controller: controller)
                                 .onContinuousHover { phase in
-                                    controller.cursorLocation.onHover(phase: phase)
+                                    //controller.cursorLocation.onHover(phase: phase)
+                                    controller.mouseMoved(phase: phase)
                                     controller.info.mousePosition = controller.fmtScreenLocation + " " + controller.fmtComplexLocation
                                     if case .active = phase {
                                         controller.updateJuliaPreview(at: controller.cursorLocation.location)

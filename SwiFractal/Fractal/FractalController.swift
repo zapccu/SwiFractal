@@ -418,10 +418,10 @@ class FractalController {
                     self.selectJuliaSet(at: self.flipped(event.location))
                     return
                 }
-                else if self.isZoomByClickMode && self.selection.pointSelected {
+                else if self.isZoomByClickMode && self.selection.anySelected {
                     self.zoomArea()
                     self.applyNewParameters()
-                    self.isZoomByClickMode = false
+                    //self.isZoomByClickMode = false
                     self.startDrawing()
                 }
                 else if self.selection.areaSelected {
@@ -431,6 +431,24 @@ class FractalController {
                     }
                 }
             }
+    }
+    
+    /// Called when mouse is moved in drawing / selection view
+    /// - Parameter phase: Hover phase. active or ended
+    func mouseMoved(phase: HoverPhase) {
+        cursorLocation.onHover(phase: phase)
+        
+        if isZoomByClickMode {
+            let width = resolution.width / Double(settings.zoomByClickFactor)
+            let height = resolution.height / Double(settings.zoomByClickFactor)
+            let area = CGRect(
+                x: cursorLocation.physicalLocation.x - width / 2,
+                y: cursorLocation.physicalLocation.y - height / 2,
+                width: width,
+                height: height
+            )
+            selection.selectArea(area, state: .movingSelection)
+        }
     }
 
     /// Calculate and draw the current fractal in a background task.

@@ -113,8 +113,17 @@ import SwiftUI
     
     /// Reset selection
     func reset() {
-        area  = .zero
-        state = .noSelection
+        self.area  = .zero
+        self.state = .noSelection
+    }
+    
+    /// Select an area
+    /// - Parameters:
+    ///   - rect: Selected area
+    ///   - state: Selection state. Default = areaSelected
+    func selectArea(_ rect: CGRect, state: SelectState = .areaSelected) {
+        self.area  = rect
+        self.state = state
     }
     
     /// Draw rectangle marking the selected area
