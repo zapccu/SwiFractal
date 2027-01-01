@@ -51,6 +51,7 @@ struct FractalLimits: FractalParameters {
 struct FractalDynamicLimits: FractalParameters {
     let parameters: FractalLimits
     
+    /// Number of iterations
     let iterations: Int
     
     /// Logarithm of bailout

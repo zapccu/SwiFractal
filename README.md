@@ -32,7 +32,7 @@ SwiFractal is a macOS app for calculating and exploring Mandelbrot and Julia set
 
 1. Select a fractal type and a preset at the top of the window.
 2. Click **Draw** (scribble icon) to calculate the image.
-3. Drag a rectangle in the image to select an area, then click **Apply** in the notification to zoom in.
+3. Drag a rectangle in the image to select an area, then click **Apply** in the notification to zoom in - or - press the "Z" button to enable the "zoom-by-click" mode. Move the mouse pointer over the current image and press the mouse button to zoom in.
 4. Change colors, light and shading in the control panel. Changes of color parameters redraw the image without recalculation.
 5. Keep the calculation method on **automatic**. The method used is shown in the status bar.
 

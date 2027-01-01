@@ -75,19 +75,6 @@ extension CGImage {
         )
         guard error == kvImageNoError else { return nil }
 
-        // vImage_Buffer → CGImage
-        /*
-        var format = vImage_CGImageFormat(
-            bitsPerComponent: 8,
-            bitsPerPixel:     32,
-            colorSpace:       Unmanaged.passRetained(colorSpace),
-            bitmapInfo:       CGBitmapInfo(rawValue:
-                                  CGImageAlphaInfo.premultipliedFirst.rawValue
-                                  | CGBitmapInfo.byteOrder32Little.rawValue),
-            version:          0,
-            decode:           nil,
-            renderingIntent:  .defaultIntent
-        )*/
         let format = vImage_CGImageFormat(
             bitsPerComponent: 8,
             bitsPerPixel: 32,
@@ -97,14 +84,6 @@ extension CGImage {
             )
         )
 
-        /*
-        let result = vImageCreateCGImageFromBuffer(
-            &dstBuffer,
-            &format,
-            nil, nil,
-            vImage_Flags(kvImageNoFlags),
-            &error
-        )*/
         do {
             let result = try dstBuffer.createCGImage(format: format!)
             return result

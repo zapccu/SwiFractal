@@ -13,9 +13,10 @@ import SwiftMPx
 import ParSetKit
 import Accelerate
 
-//
-// Mandelbrot fractal class
-//
+
+///
+/// Julia set fractal class
+///
 @Observable
 @MainActor
 final class Julia<RT: PreciseFloatingPoint> : FractalProtocol {

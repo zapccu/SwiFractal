@@ -13,8 +13,9 @@ import SwiftMPx
 import ParSetKit
 import Accelerate
 
+
 ///
-/// Mandelbrot fractal class
+/// Mandelbrot set fractal class
 ///
 @Observable
 @MainActor
